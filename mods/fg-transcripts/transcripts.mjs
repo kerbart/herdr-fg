@@ -67,5 +67,6 @@ if (cmd === "list") {
 } else if (cmd === "prompt" && TASKS[a] && b) {
   console.log(TASKS[a](b));
 } else {
-  die("Usage : transcripts.mjs list [dossier] | import <fichier.vtt> <projet> | prompt resume|actions <nom>");
+  console.log("fg-transcripts list [folder]                     .vtt files waiting (default ~/Downloads)\nfg-transcripts import <file.vtt> <project>      → project/transcripts/YYYY-MM-DD-name.vtt + .md\nfg-transcripts prompt resume|actions <name>     the instruction for your agent (run it in the project)");
+  process.exit(cmd === "-h" || cmd === "--help" ? 0 : 1);
 }

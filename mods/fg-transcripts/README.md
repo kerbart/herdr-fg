@@ -23,21 +23,15 @@ herdr-fg-verify          # SHA-256 of the package and of every installed file
 
 ## In Herdr, the tile alone
 
-To add it to a Herdr layout of your own. Linux: `sha256sum`; macOS: `shasum -a 256`.
+To add it to a Herdr layout of your own:
 
 ```sh
-mkdir -p ~/fg && cd ~/fg
-curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS -o SHA256SUMS
-curl -fsSL --create-dirs https://sdlc-forge.com/herdr/mods/fg-transcripts.tar.gz -o mods/fg-transcripts.tar.gz
-grep ' mods/fg-transcripts.tar.gz$' SHA256SUMS | sha256sum -c -        # must print “OK”
-mkdir -p ~/.config/herdr-app/mods
-tar -xzf mods/fg-transcripts.tar.gz -C ~/.config/herdr-app/mods
-(cd ~/.config/herdr-app/mods/fg-transcripts && sha256sum -c MANIFEST.sha256)
-herdr-app check ~/.config/herdr-app/mods/fg-transcripts
+curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- transcripts --herdr
 ```
 
-Then add this block to the right column of your layout (`~/.config/herdr-app/layouts/<layout>.json`) and reload the layout
-(ctrl-shift-L):
+It downloads the tile, checks its SHA-256 and every file against its manifest, and puts it in
+`~/.config/herdr-app/mods/fg-transcripts`. Then add this block to the right column of your layout
+(`~/.config/herdr-app/layouts/<layout>.json`) and reload it with ctrl-shift-L:
 
 ```json
 { "id": "fg-transcripts", "type": "block", "size": { "px": 240 }, "content": { "mod": "fg-transcripts" } }
@@ -45,43 +39,35 @@ Then add this block to the right column of your layout (`~/.config/herdr-app/lay
 
 ## Without Herdr (Claude Code, OpenCode, Codex, agy, Gemini CLI)
 
-`transcripts.mjs` files the transcript and prints the instruction for the agent. Needs Node.js ≥ 20.
-
 ```sh
-mkdir -p ~/.local/share/fg && cd ~/.local/share/fg
-curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS -o SHA256SUMS
-curl -fsSL --create-dirs https://sdlc-forge.com/herdr/mods/fg-transcripts.tar.gz -o mods/fg-transcripts.tar.gz
-grep ' mods/fg-transcripts.tar.gz$' SHA256SUMS | sha256sum -c -        # must print “OK”
-tar -xzf mods/fg-transcripts.tar.gz && (cd fg-transcripts && sha256sum -c MANIFEST.sha256)
-alias fgt='node ~/.local/share/fg/fg-transcripts/transcripts.mjs'
-
-fgt list                                                  # .vtt files waiting in ~/Downloads
-fgt import ~/Downloads/Weekly\ sync.vtt ~/projects/acme   # → 2026-12-08-weekly-sync (transcripts/ + notes/)
-cd ~/projects/acme
+curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- transcripts   # installs fg-transcripts (Node.js ≥ 20)
+fg-transcripts import ~/Downloads/Weekly\ sync.vtt ~/projects/acme   # → 2026-12-08-weekly-sync
+cd ~/projects/acme && opencode run "$(fg-transcripts prompt resume 2026-12-08-weekly-sync)"
 ```
 
-Then the minutes, with your agent, from the project folder:
-
-```sh
-claude   "$(fgt prompt resume 2026-12-08-weekly-sync)"
-codex    "$(fgt prompt resume 2026-12-08-weekly-sync)"
-opencode --prompt "$(fgt prompt resume 2026-12-08-weekly-sync)"
-gemini   -i "$(fgt prompt resume 2026-12-08-weekly-sync)"
-```
-
-`resume` → `notes/<name>.md`; `actions` → `notes/<name>-actions.md`. With agy, paste the output of
-`fgt prompt resume <name>` into the session. The instructions are in French; the agent answers in that language.
+The last line asks your agent for the minutes, written to `notes/<name>.md` (`actions` instead of `resume` for the
+action list). Same with `claude -p`, `codex exec` or `gemini -p`; with agy, paste the prompt into the session.
+`fg-transcripts list` shows the `.vtt` files waiting in `~/Downloads`. The instructions are in French.
 
 ## Verify
 
-- **Before installing**: the checksum of `fg-transcripts.tar.gz` is in [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS), published on the site
-  and attached to every [GitHub release](https://github.com/kerbart/herdr-fg/releases). Both must match.
-- **Once installed**: each tile ships its `MANIFEST.sha256` (one line per file). `herdr-fg-verify` checks them all;
-  for this tile only: `cd ~/.config/herdr-app/mods/fg-transcripts && sha256sum -c MANIFEST.sha256`.
+`tile.sh` and the full installer check the SHA-256 for you and stop on any mismatch. The checksums are published
+twice — in [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS) on this site and on every
+[GitHub release](https://github.com/kerbart/herdr-fg/releases) — so you can compare the two.
+
+<details><summary>Check by hand</summary>
+
+```sh
+curl -fsSLO https://sdlc-forge.com/herdr/mods/fg-transcripts.tar.gz
+curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS | grep ' mods/fg-transcripts.tar.gz$' | sed 's| mods/| |' | sha256sum -c -   # macOS: shasum -a 256 -c -
+```
+
+<p>Once installed, each tile also carries a <code>MANIFEST.sha256</code>: <code>herdr-fg-verify</code> checks them all.</p>
+</details>
 
 ## Uninstall
 
-Remove the `fg-transcripts` block from the layout, then `rm -rf ~/.config/herdr-app/mods/fg-transcripts`.
+`curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- transcripts --uninstall`, then remove the `fg-transcripts` block from your layout.
 
 ## Part of SDLC Forge
 

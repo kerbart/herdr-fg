@@ -123,6 +123,7 @@ h2{font-family:var(--head);font-weight:700;font-size:clamp(28px,3vw,46px);line-h
 .doc code{font:500 .86em var(--mono);background:#EBEBEE;border-radius:5px;padding:2px 6px}
 .doc pre{background:var(--term);color:#E6E6EA;border-radius:14px;padding:18px 20px;overflow-x:auto;font-size:13.5px;line-height:1.6;border-left:4px solid var(--a)}
 .doc pre code{background:none;padding:0;font-size:inherit;color:inherit}.doc blockquote{padding:12px 18px;background:var(--card);border-left:4px solid var(--a);border-radius:0 10px 10px 0}
+.doc details{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px}.doc summary{cursor:pointer;font:600 15px var(--head)}.doc details>*+*{margin-top:12px}
 .doc ul{padding-left:22px}.doc li+li{margin-top:6px}
 .sum{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-top:4vh;font:500 13px var(--mono);color:#9A9AA2}.sum code{color:#E6E6EA;word-break:break-all}.sum a{color:var(--a)}
 .fam{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:5vh}

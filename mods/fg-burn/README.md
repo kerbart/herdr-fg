@@ -30,21 +30,15 @@ herdr-fg-verify          # SHA-256 of the package and of every installed file
 
 ## In Herdr, the tile alone
 
-To add it to a Herdr layout of your own. Linux: `sha256sum`; macOS: `shasum -a 256`.
+To add it to a Herdr layout of your own:
 
 ```sh
-mkdir -p ~/fg && cd ~/fg
-curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS -o SHA256SUMS
-curl -fsSL --create-dirs https://sdlc-forge.com/herdr/mods/fg-burn.tar.gz -o mods/fg-burn.tar.gz
-grep ' mods/fg-burn.tar.gz$' SHA256SUMS | sha256sum -c -        # must print “OK”
-mkdir -p ~/.config/herdr-app/mods
-tar -xzf mods/fg-burn.tar.gz -C ~/.config/herdr-app/mods
-(cd ~/.config/herdr-app/mods/fg-burn && sha256sum -c MANIFEST.sha256)
-herdr-app check ~/.config/herdr-app/mods/fg-burn
+curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- burn --herdr
 ```
 
-Then add this block to the right column of your layout (`~/.config/herdr-app/layouts/<layout>.json`) and reload the layout
-(ctrl-shift-L):
+It downloads the tile, checks its SHA-256 and every file against its manifest, and puts it in
+`~/.config/herdr-app/mods/fg-burn`. Then add this block to the right column of your layout
+(`~/.config/herdr-app/layouts/<layout>.json`) and reload it with ctrl-shift-L:
 
 ```json
 { "id": "fg-burn", "type": "block", "size": { "px": 180 }, "content": { "mod": "fg-burn" } }
@@ -52,20 +46,12 @@ Then add this block to the right column of your layout (`~/.config/herdr-app/lay
 
 ## Without Herdr (Claude Code, OpenCode, Codex…)
 
-`burn.mjs` does the same maths and prints it in the terminal. Needs Node.js ≥ 20.
-
 ```sh
-mkdir -p ~/.local/share/fg && cd ~/.local/share/fg
-curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS -o SHA256SUMS
-curl -fsSL --create-dirs https://sdlc-forge.com/herdr/mods/fg-burn.tar.gz -o mods/fg-burn.tar.gz
-grep ' mods/fg-burn.tar.gz$' SHA256SUMS | sha256sum -c -        # must print “OK”
-tar -xzf mods/fg-burn.tar.gz && (cd fg-burn && sha256sum -c MANIFEST.sha256)
-
-node fg-burn/burn.mjs            # today
-node fg-burn/burn.mjs --week     # 7 days
-node fg-burn/burn.mjs --json     # for a script or a dashboard
-FG_BURN='{"g_per_kwh":60}' node fg-burn/burn.mjs   # a low-carbon grid
+curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- burn     # installs the fg-burn command (needs Node.js ≥ 20)
+fg-burn                                    # today · --week for 7 days · --json for a script
 ```
+
+The same maths as the tile. `FG_BURN='{"g_per_kwh":60}' fg-burn` for a low-carbon grid.
 
 Output (labels are in French for now):
 
@@ -78,19 +64,27 @@ Burn — aujourd'hui (estimation)
   CO₂e     0,33 kg (350 g / kWh) ≈ 1,7 km en voiture essence
 ```
 
-A `/burn` command in Claude Code: create `~/.claude/commands/burn.md` containing
-`` !`node ~/.local/share/fg/fg-burn/burn.mjs` `` followed by “Comment on this in two lines.”
+In Claude Code, a `/burn` command: `~/.claude/commands/burn.md` containing `` !`fg-burn` `` and “Comment on this in two lines.”
 
 ## Verify
 
-- **Before installing**: the checksum of `fg-burn.tar.gz` is in [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS), published on the site
-  and attached to every [GitHub release](https://github.com/kerbart/herdr-fg/releases). Both must match.
-- **Once installed**: each tile ships its `MANIFEST.sha256` (one line per file). `herdr-fg-verify` checks them all;
-  for this tile only: `cd ~/.config/herdr-app/mods/fg-burn && sha256sum -c MANIFEST.sha256`.
+`tile.sh` and the full installer check the SHA-256 for you and stop on any mismatch. The checksums are published
+twice — in [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS) on this site and on every
+[GitHub release](https://github.com/kerbart/herdr-fg/releases) — so you can compare the two.
+
+<details><summary>Check by hand</summary>
+
+```sh
+curl -fsSLO https://sdlc-forge.com/herdr/mods/fg-burn.tar.gz
+curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS | grep ' mods/fg-burn.tar.gz$' | sed 's| mods/| |' | sha256sum -c -   # macOS: shasum -a 256 -c -
+```
+
+<p>Once installed, each tile also carries a <code>MANIFEST.sha256</code>: <code>herdr-fg-verify</code> checks them all.</p>
+</details>
 
 ## Uninstall
 
-Remove the `fg-burn` block from the layout, then `rm -rf ~/.config/herdr-app/mods/fg-burn`.
+`curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- burn --uninstall`, then remove the `fg-burn` block from your layout.
 
 ## Part of SDLC Forge
 

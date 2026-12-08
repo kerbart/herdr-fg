@@ -19,21 +19,15 @@ herdr-fg-verify          # SHA-256 of the package and of every installed file
 
 ## In Herdr, the tile alone
 
-To add it to a Herdr layout of your own. Linux: `sha256sum`; macOS: `shasum -a 256`.
+To add it to a Herdr layout of your own:
 
 ```sh
-mkdir -p ~/fg && cd ~/fg
-curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS -o SHA256SUMS
-curl -fsSL --create-dirs https://sdlc-forge.com/herdr/mods/fg-ctxq.tar.gz -o mods/fg-ctxq.tar.gz
-grep ' mods/fg-ctxq.tar.gz$' SHA256SUMS | sha256sum -c -        # must print “OK”
-mkdir -p ~/.config/herdr-app/mods
-tar -xzf mods/fg-ctxq.tar.gz -C ~/.config/herdr-app/mods
-(cd ~/.config/herdr-app/mods/fg-ctxq && sha256sum -c MANIFEST.sha256)
-herdr-app check ~/.config/herdr-app/mods/fg-ctxq
+curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- ctxq --herdr
 ```
 
-Then add this block to the right column of your layout (`~/.config/herdr-app/layouts/<layout>.json`) and reload the layout
-(ctrl-shift-L):
+It downloads the tile, checks its SHA-256 and every file against its manifest, and puts it in
+`~/.config/herdr-app/mods/fg-ctxq`. Then add this block to the right column of your layout
+(`~/.config/herdr-app/layouts/<layout>.json`) and reload it with ctrl-shift-L:
 
 ```json
 { "id": "fg-ctxq", "type": "block", "size": { "px": 200 }, "content": { "mod": "fg-ctxq" } }
@@ -58,14 +52,23 @@ The agent then asks ctxq over MCP instead of walking the files. Remove: `ctxq se
 
 ## Verify
 
-- **Before installing**: the checksum of `fg-ctxq.tar.gz` is in [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS), published on the site
-  and attached to every [GitHub release](https://github.com/kerbart/herdr-fg/releases). Both must match.
-- **Once installed**: each tile ships its `MANIFEST.sha256` (one line per file). `herdr-fg-verify` checks them all;
-  for this tile only: `cd ~/.config/herdr-app/mods/fg-ctxq && sha256sum -c MANIFEST.sha256`.
+`tile.sh` and the full installer check the SHA-256 for you and stop on any mismatch. The checksums are published
+twice — in [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS) on this site and on every
+[GitHub release](https://github.com/kerbart/herdr-fg/releases) — so you can compare the two.
+
+<details><summary>Check by hand</summary>
+
+```sh
+curl -fsSLO https://sdlc-forge.com/herdr/mods/fg-ctxq.tar.gz
+curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS | grep ' mods/fg-ctxq.tar.gz$' | sed 's| mods/| |' | sha256sum -c -   # macOS: shasum -a 256 -c -
+```
+
+<p>Once installed, each tile also carries a <code>MANIFEST.sha256</code>: <code>herdr-fg-verify</code> checks them all.</p>
+</details>
 
 ## Uninstall
 
-Remove the `fg-ctxq` block from the layout, then `rm -rf ~/.config/herdr-app/mods/fg-ctxq`.
+`curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- ctxq --uninstall`, then remove the `fg-ctxq` block from your layout.
 
 ## Part of SDLC Forge
 

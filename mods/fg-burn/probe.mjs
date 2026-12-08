@@ -3,7 +3,7 @@
 // sur le réseau, aucun jeton lu. Sortie JSON : { at, agents: [{ id, name, d1: {in, cache, out}, d7: {…} }], notes }
 //   claude    ~/.claude/projects/*/*.jsonl      (usage de chaque réponse, dédoublonné par message)
 //   codex     ~/.codex/sessions/AAAA/MM/JJ/*.jsonl (last_token_usage de chaque tour)
-//   opencode  `opencode stats --days N --json`
+//   opencode  `opencode stats --days N` (tableau texte)
 // agy et gemini ne laissent pas de relevé exploitable : ils sont signalés, pas comptés.
 import { readdirSync, statSync, createReadStream, existsSync } from "node:fs";
 import { createInterface } from "node:readline";
@@ -71,9 +71,13 @@ function opencode() {
   let any = false;
   for (const [k, days] of [["d1", 1], ["d7", 7]]) {
     try {
-      const d = JSON.parse(execFileSync("opencode", ["stats", "--days", String(days), "--json"], { timeout: 25000, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
-      const t = d.tokens ?? {};
-      a[k] = { in: (t.input ?? 0) + (t.cache?.write ?? 0), cache: t.cache?.read ?? 0, out: (t.output ?? 0) + (t.reasoning ?? 0) };
+      // `opencode stats` n'a pas de sortie JSON (1.19) : on lit le tableau « COST & TOKENS » (805.2K, 14.4M…).
+      const txt = execFileSync("opencode", ["stats", "--days", String(days)], { timeout: 25000, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, NO_COLOR: "1" } });
+      const num = (label) => {
+        const m = new RegExp(`${label}\\s+([\\d.]+)\\s*([KMB]?)\\s*│`).exec(txt);
+        return m ? parseFloat(m[1]) * ({ K: 1e3, M: 1e6, B: 1e9 }[m[2]] ?? 1) : 0;
+      };
+      a[k] = { in: num("Input") + num("Cache Write"), cache: num("Cache Read"), out: num("Output") };
       any ||= a[k].in + a[k].out > 0;
     } catch {}
   }

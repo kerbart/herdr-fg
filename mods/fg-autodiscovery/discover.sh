@@ -6,7 +6,7 @@
 # Même balayage et même question que la tuile : seuls des chemins de dossiers partent, vers le fournisseur de l'agent.
 set -eu
 MAX=12; AGENT=""; RAW=""
-for a in "$@"; do case "$a" in --agent=*) AGENT=${a#--agent=} ;; --raw) RAW=1 ;; *) echo "Option inconnue : $a" >&2; exit 2 ;; esac; done
+for a in "$@"; do case "$a" in -h|--help) echo "fg-discover [--agent=opencode|agy|claude|codex|gemini] [--raw]  — projects on this machine, as JSON (--raw: folder list, no agent)"; exit 0 ;; --agent=*) AGENT=${a#--agent=} ;; --raw) RAW=1 ;; *) echo "Option inconnue : $a" >&2; exit 2 ;; esac; done
 [ -n "$AGENT" ] || AGENT=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/herdr-fg/agent" 2>/dev/null || true)
 
 scan() {

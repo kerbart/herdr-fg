@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const k = { wh_out: 1.0, wh_in: 0.1, wh_cache: 0.005, g_per_kwh: 350, l_per_kwh: 1.8, ...JSON.parse(process.env.FG_BURN || "{}") };
+if (process.argv.some((a) => a === "-h" || a === "--help")) { console.log("fg-burn [--week] [--json]  — estimated energy, water and CO₂e of your agents (today, or 7 days)\n  FG_BURN='{\"g_per_kwh\":60}' overrides the coefficients"); process.exit(0); }
 const week = process.argv.includes("--week"), json = process.argv.includes("--json");
 const data = JSON.parse(execFileSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), "probe.mjs")], { encoding: "utf8", timeout: 90000 }));
 const key = week ? "d7" : "d1";

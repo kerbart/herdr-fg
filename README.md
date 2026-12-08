@@ -96,6 +96,9 @@ What runs on your machine, in short:
 
 `build.sh` embeds lmstfy from `../lmstfy` (`LMSTFY_SRC=` to point elsewhere).
 
+`tests/run-e2e.sh` installs everything on a fresh Ubuntu 24.04 container (OpenCode signed in through OpenRouter) and
+runs 26 checks: install, checksums, every tile with and without Herdr, minutes written by the agent, tampering.
+
 ## Part of SDLC Forge
 
 Small, local-first tools that give a coding agent the context it is missing. Each one works on its own; together they
