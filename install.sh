@@ -100,25 +100,26 @@ if [ -n "$AGENTS" ]; then
   else run "$AGENT" agent_install "$AGENT" || fail "$AGENT"; hash -r 2>/dev/null || true; fi
   if command -v ctxq >/dev/null 2>&1; then skip "ctxq déjà là"
   else run "ctxq (index du projet pour l'agent)" sh -c 'curl -fsSL https://ctxq.dev/install.sh | sh' || fail "ctxq"; fi
-  # lmstfy est livré dans le paquet (vendor/lmstfy) : copié dans ~/.local/share/lmstfy, il pose son CLI, sa tuile
-  # Herdr et se branche en MCP aux agents présents. Après l'agent, pour que celui-ci soit branché.
+  # lmstfy est livré dans le paquet (vendor/lmstfy) : copié dans ~/.local/share/lmstfy, il pose son CLI ; sa tuile
+  # Herdr est posée avec le layout (mods/fg-lmstfy). Après l'agent, pour que celui-ci soit branché en MCP.
   mkdir -p "$DST"
   # Le MCP n'est branché qu'à l'agent choisi : l'installeur de lmstfy vise aussi d'autres agents, qui peuvent attendre une connexion.
-  install_lmstfy() {
-    L="$HOME/.local/share/lmstfy"; rm -rf "${L:?}" && mkdir -p "$L" && cp -R "$SRC/vendor/lmstfy/." "$L/" && sh "$L/install.sh" --no-mcp </dev/null || return 1
-    command -v "$AGENT" >/dev/null 2>&1 || return 0
-    lb="$BIN/lmstfy"
+  install_lmstfy() { L="$HOME/.local/share/lmstfy"; rm -rf "${L:?}" && mkdir -p "$L" && cp -R "$SRC/vendor/lmstfy/." "$L/" && sh "$L/install.sh" --no-mcp --no-mod </dev/null; }
+  mcp_lmstfy() {
+    lb=$(command -v lmstfy)
     case "$AGENT" in
       opencode) "$lb" opencode-mcp lmstfy -- "$lb" mcp ;;
-      claude) claude mcp add --scope user lmstfy -- "$lb" mcp || claude mcp get lmstfy ;;
+      claude) claude mcp get lmstfy || claude mcp add --scope user lmstfy -- "$lb" mcp ;;
       codex) codex mcp add lmstfy -- "$lb" mcp ;;
       gemini) gemini mcp add -s user lmstfy "$lb" mcp ;;
       agy) agy mcp add lmstfy "$lb" mcp ;;
     esac </dev/null
   }
-  if command -v lmstfy >/dev/null 2>&1 && [ -d "$DST/mods/lmstfy" ] && [ -z "$FORCE" ]; then skip "lmstfy déjà là"
-  elif [ -f "$SRC/vendor/lmstfy/install.sh" ]; then run "lmstfy (outillage du dépôt, tuile et MCP)" install_lmstfy || fail "lmstfy"
+  if command -v lmstfy >/dev/null 2>&1 && [ -z "$FORCE" ]; then skip "lmstfy déjà là"
+  elif [ -f "$SRC/vendor/lmstfy/install.sh" ]; then run "lmstfy (outillage du dépôt)" install_lmstfy || fail "lmstfy"; hash -r 2>/dev/null || true
   else warn "lmstfy absent du paquet (lancer build.sh) : étape sautée"; fi
+  # Relancé à chaque fois (sans effet si déjà fait) : changer d'agent avec --force le branche aussi.
+  if command -v lmstfy >/dev/null 2>&1 && command -v "$AGENT" >/dev/null 2>&1; then run "MCP lmstfy → $AGENT" mcp_lmstfy || fail "MCP lmstfy"; fi
 fi
 
 # ── 4. Style du terminal ─────────────────────────────────────────────────────────────────────────
@@ -131,11 +132,11 @@ put() { # put <chemin relatif>
   if [ -e "$DST/$1" ] && [ -z "$FORCE" ]; then kept=$((kept + 1)); log "déjà là, laissé : $1"; return; fi
   mkdir -p "$(dirname "$DST/$1")"; rm -rf "${DST:?}/${1:?}"; cp -R "$SRC/$1" "$DST/$1"; n=$((n + 1)); log "installé : $1"
 }
-for f in themes/fg-dark.json themes/fg-light.json mods/fg-autodiscovery mods/fg-ctxq mods/fg-greenai layouts/fg.json; do put "$f"; done
+for f in themes/fg-dark.json themes/fg-light.json mods/fg-autodiscovery mods/fg-ctxq mods/fg-greenai mods/fg-lmstfy layouts/fg.json; do [ -e "$SRC/$f" ] && put "$f"; done
 # Herdr jamais lancé : on lui indique le layout à afficher et que l'accueil (machines distantes…) est déjà vu.
 [ -e "$DST/shared.json" ] || printf '%s\n' '{"layout":"fg","workspace.panels":["files","changes"],"frame.welcomed":"finished"}' > "$DST/shared.json"
 ok "thèmes clair et sombre, tuiles, layout ($n posés$( [ "$kept" -gt 0 ] && echo ", $kept déjà là : --force pour remplacer"))"
-[ -d "$DST/mods/lmstfy" ] || note "Tuile lmstfy absente (installée avec les agents) : la colonne de droite affichera un bloc vide."
+[ -d "$DST/mods/fg-lmstfy" ] || note "Tuile lmstfy absente du paquet (lancer build.sh) : la colonne de droite affichera un bloc vide."
 # L'agent dans le menu « + » de Herdr, par chemin absolu : une app ouverte depuis le Dock n'a pas ~/.local/bin.
 if [ -n "$AGENTS" ] && command -v node >/dev/null 2>&1 && command -v "$AGENT" >/dev/null 2>&1; then
   if node - "$DST/programs.json" "$AGENT" "$(command -v "$AGENT")" "$(agent_name "$AGENT")" >>"$LOG" 2>&1 <<'NODE'
@@ -155,7 +156,7 @@ title "6 · Herdr"
 APP=""
 for a in "$HOME/Applications/Herdr.app" "/Applications/Herdr.app"; do [ -d "$a" ] && { APP=$a; break; }; done
 if command -v herdr-app >/dev/null 2>&1 && herdr-app status >/dev/null 2>&1; then
-  for m in fg-autodiscovery fg-ctxq fg-greenai; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
+  for m in fg-autodiscovery fg-ctxq fg-greenai fg-lmstfy; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
   herdr-app do overlay.close --id frame-welcome >/dev/null 2>&1 || true
   herdr-app do layout.switch '{"name":"fg"}' >/dev/null 2>&1 || true
   ok "Herdr affiche le layout « Forge » (ctrl-shift-L pour en changer)"

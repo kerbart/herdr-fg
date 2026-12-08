@@ -47,7 +47,7 @@ Journal : `~/Library/Logs/herdr-fg/install.log` (macOS), `~/.local/state/herdr-f
   `{ "wh_out": 1.0, "wh_in": 0.1, "wh_cache": 0.005, "g_per_kwh": 350 }`.
 - `fg-ctxq` lance `ctxq status`, et `ctxq sync` quand le dossier change (au plus une fois par minute).
   Sur clic : `ctxq setup` (écrit `.mcp.json` et `AGENTS.md` dans le dossier).
-- `lmstfy` : voir son README (`vendor/lmstfy` dans le paquet).
+- `fg-lmstfy` (tuile de lmstfy, ajoutée au build) : voir son README (`vendor/lmstfy` dans le paquet).
 
 ## Publier
 

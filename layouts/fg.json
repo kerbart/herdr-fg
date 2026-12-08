@@ -446,14 +446,14 @@
       "type": "column",
       "children": [
         {
-          "id": "lmstfy",
+          "id": "fg-lmstfy",
           "type": "block",
           "size": {
             "weight": 1
           },
           "min": 150,
           "content": {
-            "mod": "lmstfy"
+            "mod": "fg-lmstfy"
           },
           "window_drag": true
         },

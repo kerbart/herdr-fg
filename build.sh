@@ -9,6 +9,8 @@ mkdir -p "$tmp/herdr-fg" "$HERE/dist"
 ( cd "$HERE" && tar -cf - --exclude=./dist --exclude=./vendor --exclude=./build.sh --exclude=./bootstrap.sh . ) | tar -xf - -C "$tmp/herdr-fg"
 mkdir -p "$tmp/herdr-fg/vendor/lmstfy"
 ( cd "$LMSTFY" && tar -cf - --exclude=.git --exclude=node_modules --exclude=.lmstfy . ) | tar -xf - -C "$tmp/herdr-fg/vendor/lmstfy"
+# La tuile lmstfy, sous le nom fg-lmstfy (titre gardé : « lmstfy »).
+cp -R "$tmp/herdr-fg/vendor/lmstfy/mod/lmstfy" "$tmp/herdr-fg/mods/fg-lmstfy"
 printf '%s\n' "$V" > "$tmp/herdr-fg/VERSION"
 find "$tmp/herdr-fg" \( -name .DS_Store -o -name __pycache__ -o -name .git \) -prune -exec rm -rf {} +
 tar -C "$tmp" -czf "$HERE/dist/herdr-fg.tar.gz" herdr-fg
