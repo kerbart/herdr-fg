@@ -32,6 +32,7 @@ curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh -s -- --force        # u
 curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh -s -- --agent=agy    # no question: opencode, agy, claude, codex, gemini
 curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh -s -- --no-agents    # layout only
 curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh -s -- --no-shell     # leave the terminal style alone
+curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh -s -- --no-herdr     # don't install or open the Herdr app
 ```
 
 The agents already on the machine are offered first (the first one is the default); otherwise **OpenCode** (open
@@ -40,7 +41,9 @@ source, any provider), then **agy**. The choice is kept in `~/.config/herdr-fg/a
 1. **Node.js** if missing (≥ 22, pinned, checksum-verified, in `~/.local`).
 2. **The agent** if missing (its official installer), **ctxq**, and **lmstfy**, wired to the agent over MCP.
 3. **Terminal style** (oh-my-zsh + powerlevel10k), only if the terminal is not customised already.
-4. **The layout**: themes, tiles, the agent in Herdr's “+” menu; then Herdr opens on it.
+4. **The layout**: themes, tiles, the agent in Herdr's “+” menu.
+5. **Herdr** if missing ([its official installer](https://herdr.dev/download/): `~/Applications`, no `sudo`), then it
+   opens on the layout, when there is a screen to open it on (not over SSH without a desktop session, not in CI).
 
 You sign in to the agent the first time you open it, with its provider. Nothing is replaced without `--force`.
 Log: `~/Library/Logs/herdr-fg/install.log` (macOS), `~/.local/state/herdr-fg/install.log` (Linux).

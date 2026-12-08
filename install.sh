@@ -5,6 +5,7 @@
 #   ./install.sh --agent=<nom>    sans question : opencode, agy, claude, codex, gemini
 #   ./install.sh --no-agents      layout seul : ni agent, ni ctxq, ni lmstfy
 #   ./install.sh --no-shell       sans toucher au style du terminal
+#   ./install.sh --no-herdr       sans installer ni ouvrir l'app Herdr (le layout est quand même posé)
 #   ./install.sh --verify         vérifie les sommes SHA-256 du paquet et des fichiers posés (= herdr-fg-verify)
 # Une seule question : quel agent utiliser. Un agent déjà présent est proposé en premier ; sinon OpenCode.
 # Relançable : ne refait que ce qui manque.
@@ -15,10 +16,10 @@ DST=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/herdr-fg"
 BIN="$HOME/.local/bin"
 NODE_VERSION=v24.23.0           # épinglé : vérifié par sa somme SHA-256
-FORCE=""; AGENTS=1; SHELLSTYLE=1; FAILED=""; AGENT=""
+FORCE=""; AGENTS=1; SHELLSTYLE=1; HERDR=1; FAILED=""; AGENT=""
 for a in "$@"; do case "$a" in
   --verify) exec sh "$SRC/verify.sh" ;; --verify-online) exec sh "$SRC/verify.sh" --online ;;
-  --force) FORCE=1 ;; --no-agents) AGENTS="" ;; --no-shell) SHELLSTYLE="" ;; --agent=*) AGENT=${a#--agent=} ;;
+  --force) FORCE=1 ;; --no-agents) AGENTS="" ;; --no-shell) SHELLSTYLE="" ;; --no-herdr) HERDR="" ;; --agent=*) AGENT=${a#--agent=} ;;
   *) echo "Option inconnue : $a" >&2; exit 2 ;; esac; done
 mkdir -p "$BIN"; PATH="$BIN:$HOME/.opencode/bin:$PATH"; export PATH
 fail() { FAILED="${FAILED:+$FAILED, }$1"; }
@@ -158,19 +159,40 @@ NODE
   then ok "$AGENT déclaré à Herdr"; else fail "programs.json"; fi
 fi
 
-# ── 6. Herdr ─────────────────────────────────────────────────────────────────────────────────────
+# ── 6. Herdr : installé s'il manque (installeur officiel, sans sudo), puis ouvert sur le layout ───
 title "6 · Herdr"
-APP=""
-for a in "$HOME/Applications/Herdr.app" "/Applications/Herdr.app"; do [ -d "$a" ] && { APP=$a; break; }; done
-if command -v herdr-app >/dev/null 2>&1 && herdr-app status >/dev/null 2>&1; then
-  for m in fg-brand fg-autodiscovery fg-ctxq fg-burn fg-transcripts fg-lmstfy; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
-  herdr-app do overlay.close --id frame-welcome >/dev/null 2>&1 || true
-  herdr-app do layout.switch '{"name":"fg"}' >/dev/null 2>&1 || true
-  ok "Herdr affiche le layout « SDLC Forge » (ctrl-shift-L pour en changer)"
-elif [ -n "$APP" ]; then
-  open -g "$APP" && ok "Herdr s'ouvre en arrière-plan sur le layout « SDLC Forge »"
+find_app() { APP=""; for a in "$HOME/Applications/Herdr.app" "/Applications/Herdr.app"; do [ -d "$a" ] && { APP=$a; return 0; }; done; return 1; }
+find_app || true
+if [ -z "$HERDR" ]; then
+  skip "Herdr laissé de côté (--no-herdr) : https://herdr.dev"
+elif [ -n "$APP" ] || command -v herdr-app >/dev/null 2>&1; then
+  skip "Herdr déjà là"
 else
-  warn "Herdr n'est pas installé : https://herdr.dev — il s'ouvrira directement sur ce layout."
+  # ~/Applications/Herdr.app (macOS) ou ~/.local/share/herdr-app (Linux), herdr-app et herdr-core dans ~/.local/bin.
+  run "Herdr (installeur officiel de herdr.dev, sans sudo)" sh -c 'curl -fsSL https://releases.herdr.dev/app/install.sh | sh' || fail "Herdr"
+  hash -r 2>/dev/null || true; find_app || true
+fi
+# Ouvert seulement s'il y a un écran : pas en SSH sans session graphique, pas en CI.
+GUI=""
+case "$(uname -s)" in
+  Darwin) launchctl print "gui/$(id -u)" >/dev/null 2>&1 && GUI=1 ;;
+  *) { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; } && GUI=1 ;;
+esac
+if [ -n "$HERDR" ] && command -v herdr-app >/dev/null 2>&1; then
+  if ! herdr-app status >/dev/null 2>&1 && [ -n "$GUI" ]; then
+    if [ -n "$APP" ]; then open "$APP"; else nohup herdr-app >/dev/null 2>&1 & fi
+    t=0; until herdr-app status >/dev/null 2>&1 || [ $t -ge 30 ]; do sleep 1; t=$((t + 1)); done
+  fi
+  if herdr-app status >/dev/null 2>&1; then
+    for m in fg-brand fg-autodiscovery fg-ctxq fg-burn fg-transcripts fg-lmstfy; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
+    herdr-app do overlay.close --id frame-welcome >/dev/null 2>&1 || true
+    herdr-app do layout.switch '{"name":"fg"}' >/dev/null 2>&1 || true
+    ok "Herdr ouvert sur le layout « SDLC Forge » (ctrl-shift-L pour en changer)"
+  elif [ -z "$GUI" ]; then
+    note "Pas de session graphique : ouvre Herdr depuis tes apps (ou herdr-app), il démarre sur ce layout."
+  else
+    warn "Herdr ne répond pas : ouvre-le depuis tes apps (ou herdr-app), il démarre sur ce layout."
+  fi
 fi
 
 printf '\n'
