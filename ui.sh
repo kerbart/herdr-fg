@@ -6,11 +6,11 @@ case "$(uname -s)" in Darwin) ;; *) LOG=${HERDR_FG_LOG:-$HOME/.local/state/herdr
 mkdir -p "$(dirname "$LOG")"; (umask 077; : >>"$LOG")
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
-  R=$(printf '\033[38;2;16;185;129m'); G=$(printf '\033[38;2;123;216;143m'); D=$(printf '\033[2m'); B=$(printf '\033[1m'); N=$(printf '\033[0m'); EL=$(printf '\033[2K\r')
+  R=$(printf '\033[38;2;242;92;31m'); G=$(printf '\033[38;2;123;216;143m'); D=$(printf '\033[2m'); B=$(printf '\033[1m'); N=$(printf '\033[0m'); EL=$(printf '\033[2K\r')
 else R=""; G=""; D=""; B=""; N=""; EL=""; fi
 
 banner() {
-  printf '\n  %s▍%s %sHerdr%s %s· layout Forge%s\n' "$R" "$N" "$B" "$N" "$D" "$N"
+  printf '\n  %s▍%s %sHerdr%s %s· layout SDLC Forge%s\n' "$R" "$N" "$B" "$N" "$D" "$N"
   printf '  %s%s%s\n\n' "$D" "$*" "$N"
 }
 title() { printf '\n  %s%s%s\n' "$B" "$*" "$N"; }

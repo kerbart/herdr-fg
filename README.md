@@ -1,6 +1,6 @@
-# Herdr — layout Forge
+# Herdr — layout SDLC Forge
 
-Un layout Herdr neutre (accent émeraude, clair et sombre) pour travailler avec **l'agent de son choix**.
+Un layout Herdr aux couleurs SDLC Forge (logo en tête, orange `#F25C1F`, clair et sombre) pour travailler avec **l'agent de son choix**.
 Sans marque : pas de connexion d'entreprise, pas d'agent imposé.
 
 - À gauche, sous la liste des spaces, **Projets détectés** propose les dossiers du poste qui ressemblent à un

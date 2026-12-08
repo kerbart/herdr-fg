@@ -1,5 +1,5 @@
 #!/bin/sh
-# Herdr — layout Forge : installation en une commande.
+# Herdr — layout SDLC Forge : installation en une commande.
 #   curl -fsSL https://herdr.sdlc-forge.com/install.sh | sh
 #   curl -fsSL https://herdr.sdlc-forge.com/install.sh | sh -s -- --force       # mise à jour
 #   … | sh -s -- --agent=opencode | --no-agents | --no-shell                                          # options d'install.sh

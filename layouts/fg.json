@@ -446,6 +446,17 @@
       "type": "column",
       "children": [
         {
+          "id": "fg-brand",
+          "type": "block",
+          "content": {
+            "mod": "fg-brand"
+          },
+          "size": {
+            "px": 40
+          },
+          "window_drag": true
+        },
+        {
           "id": "fg-lmstfy",
           "type": "block",
           "size": {
@@ -454,8 +465,7 @@
           "min": 150,
           "content": {
             "mod": "fg-lmstfy"
-          },
-          "window_drag": true
+          }
         },
         {
           "id": "fg-greenai",
@@ -489,7 +499,7 @@
       }
     }
   ],
-  "title": "Forge",
+  "title": "SDLC Forge",
   "background": "chrome",
   "theme": "fg-dark",
   "ui_font": "Roboto",
