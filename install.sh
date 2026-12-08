@@ -1,0 +1,174 @@
+#!/bin/sh
+# Installe l'espace de travail Herdr « Forge ».
+#   ./install.sh                  première installation ; ne remplace aucun fichier déjà présent
+#   ./install.sh --force          met à jour une installation existante
+#   ./install.sh --agent=<nom>    sans question : opencode, agy, claude, codex, gemini
+#   ./install.sh --no-agents      layout seul : ni agent, ni ctxq, ni lmstfy
+#   ./install.sh --no-shell       sans toucher au style du terminal
+# Une seule question : quel agent utiliser. Un agent déjà présent est proposé en premier ; sinon OpenCode.
+# Relançable : ne refait que ce qui manque.
+set -eu
+SRC=$(cd "$(dirname "$0")" && pwd)
+. "$SRC/ui.sh"
+DST=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/herdr-forge"
+BIN="$HOME/.local/bin"
+NODE_VERSION=v24.23.0           # épinglé : vérifié par sa somme SHA-256
+FORCE=""; AGENTS=1; SHELLSTYLE=1; FAILED=""; AGENT=""
+for a in "$@"; do case "$a" in
+  --force) FORCE=1 ;; --no-agents) AGENTS="" ;; --no-shell) SHELLSTYLE="" ;; --agent=*) AGENT=${a#--agent=} ;;
+  *) echo "Option inconnue : $a" >&2; exit 2 ;; esac; done
+mkdir -p "$BIN"; PATH="$BIN:$HOME/.opencode/bin:$PATH"; export PATH
+fail() { FAILED="${FAILED:+$FAILED, }$1"; }
+trap 'printf "%s" "$N"' EXIT
+
+# Agents connus : nom de commande · libellé · installation (sans sudo, dans ~/.local quand c'est possible).
+agent_label() { case "$1" in
+  opencode) echo "OpenCode — open source, tous fournisseurs (Anthropic, OpenAI, Google, modèles locaux…)" ;;
+  agy) echo "Antigravity (agy) — l'agent de Google, compte Google" ;;
+  claude) echo "Claude Code — Anthropic" ;; codex) echo "Codex — OpenAI" ;; gemini) echo "Gemini CLI — Google" ;;
+  *) return 1 ;; esac; }
+agent_name() { agent_label "$1" | sed 's/ —.*//'; }
+agent_install() { case "$1" in
+  opencode) curl -fsSL https://opencode.ai/install | bash ;;     # → ~/.opencode/bin
+  agy) curl -fsSL https://antigravity.google/cli/install.sh | bash ;;
+  claude) curl -fsSL https://claude.ai/install.sh | bash ;;
+  codex) npm i -g --prefix "$HOME/.local" @openai/codex ;;
+  gemini) npm i -g --prefix "$HOME/.local" @google/gemini-cli ;;
+  esac; }
+KNOWN="opencode agy claude codex gemini"
+
+banner "$( [ -n "$AGENTS" ] && echo "Une seule question : quel agent utiliser. Le reste se fait seul." || echo "Layout seul, sans agents." )"
+log "herdr-forge $(cat "$SRC/VERSION" 2>/dev/null || echo dev) · $(uname -sm) · args: $*"
+
+# Proxy d'entreprise (Zscaler…) : curl prend déjà le trousseau macOS ; Node doit faire pareil.
+export NODE_USE_SYSTEM_CA=1 NO_PROXY="${NO_PROXY:+$NO_PROXY,}127.0.0.1,localhost"
+
+# ~/.local/bin dans le PATH de tous les terminaux (zsh, bash ; login ou non), une seule fois.
+for rc in "$HOME/.zprofile" "$HOME/.zshrc" "$HOME/.bash_profile"; do
+  [ "$rc" = "$HOME/.bash_profile" ] && [ ! -f "$rc" ] && [ "${SHELL##*/}" != bash ] && continue
+  grep -q '# herdr-forge: PATH' "$rc" 2>/dev/null || printf '\nexport PATH="$HOME/.local/bin:$PATH"  # herdr-forge: PATH\n' >>"$rc"
+done
+
+if [ -n "$AGENTS" ]; then
+  # ── 1. L'agent : la seule question ─────────────────────────────────────────────────────────────
+  title "1 · Ton agent"
+  present=""; for a in $KNOWN; do command -v "$a" >/dev/null 2>&1 && present="$present $a"; done
+  present=${present# }
+  [ -z "$AGENT" ] && [ -s "$CONF/agent" ] && [ -z "$FORCE" ] && AGENT=$(cat "$CONF/agent")
+  if [ -z "$AGENT" ]; then
+    # Proposés : ceux déjà là d'abord (le premier est le choix par défaut), puis OpenCode et agy s'ils manquent.
+    menu="$present"; for a in opencode agy; do case " $menu " in *" $a "*) ;; *) menu="${menu:+$menu }$a" ;; esac; done
+    def=${menu%% *}
+    if [ -t 0 ] || [ -r /dev/tty ]; then
+      [ -n "$present" ] && note "Déjà sur ce poste : $present" || note "Aucun agent sur ce poste : OpenCode est proposé par défaut."
+      i=0; for a in $menu; do i=$((i + 1)); printf '    %s%d%s  %s%s\n' "$B" "$i" "$N" "$(agent_label "$a")" "$( case " $present " in *" $a "*) echo " ${D}(déjà là)${N}" ;; esac )"; done
+      printf '  Lequel ? [1] '; read -r ans </dev/tty || ans=""
+      i=0; for a in $menu; do i=$((i + 1)); [ "$ans" = "$i" ] || [ "$ans" = "$a" ] && AGENT=$a; done
+      [ -n "$AGENT" ] || AGENT=$def
+    else AGENT=$def; note "Pas de terminal interactif : $def retenu (choisir avec --agent=…)."; fi
+  fi
+  agent_label "$AGENT" >/dev/null || { warn "Agent inconnu : $AGENT (au choix : $KNOWN)"; exit 2; }
+  mkdir -p "$CONF"; printf '%s\n' "$AGENT" > "$CONF/agent"
+  ok "agent retenu : $(agent_name "$AGENT")"
+
+  # ── 2. Node.js : pour les agents distribués par npm, lmstfy et la tuile GreenAI ────────────────────
+  title "2 · Node.js"
+  node_ok() { command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -ge 22 ]; }
+  install_node() {
+    case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) echo "système non pris en charge"; return 1 ;; esac
+    arch=$(uname -m)
+    # Terminal lancé sous Rosetta sur un Mac Apple Silicon : uname ment, on veut quand même le binaire arm64.
+    [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = 1 ] && arch=arm64
+    case "$arch" in arm64|aarch64) arch=arm64 ;; x86_64) arch=x64 ;; *) echo "architecture $arch non prise en charge"; return 1 ;; esac
+    base="https://nodejs.org/dist/$NODE_VERSION"; file="node-$NODE_VERSION-$os-$arch.tar.gz"
+    want=$(curl -fsSL "$base/SHASUMS256.txt" | grep " $file\$" | cut -d' ' -f1)
+    t=$(mktemp -d); curl -fsSL "$base/$file" -o "$t/node.tgz"
+    got=$( (shasum -a 256 "$t/node.tgz" 2>/dev/null || sha256sum "$t/node.tgz") | cut -d' ' -f1)
+    [ -n "$want" ] && [ "$got" = "$want" ] || { echo "somme de contrôle incorrecte"; rm -rf "${t:?}"; return 1; }
+    nd="$HOME/.local/share/node"; rm -rf "${nd:?}"; mkdir -p "$nd"
+    tar -xzf "$t/node.tgz" -C "$nd" --strip-components 1; rm -rf "${t:?}"
+    for b in node npm npx; do ln -sf "$nd/bin/$b" "$BIN/$b"; done
+    "$BIN/npm" config set prefix "$HOME/.local"    # les « npm i -g » posent leurs commandes dans ~/.local/bin
+  }
+  if node_ok; then skip "Node.js $(node --version) déjà là"
+  else run "Node.js $NODE_VERSION (dans ~/.local, sans sudo)" install_node || { warn "Sans Node, rien ne peut suivre : arrêt."; exit 1; }; hash -r 2>/dev/null || true; fi
+
+  # ── 3. Outils : l'agent, ctxq, lmstfy ────────────────────────────────────────────────────────────
+  title "3 · Agent et outils"
+  if command -v "$AGENT" >/dev/null 2>&1; then skip "$AGENT déjà là"
+  else run "$AGENT" agent_install "$AGENT" || fail "$AGENT"; hash -r 2>/dev/null || true; fi
+  if command -v ctxq >/dev/null 2>&1; then skip "ctxq déjà là"
+  else run "ctxq (index du projet pour l'agent)" sh -c 'curl -fsSL https://ctxq.dev/install.sh | sh' || fail "ctxq"; fi
+  # lmstfy est livré dans le paquet (vendor/lmstfy) : copié dans ~/.local/share/lmstfy, il pose son CLI, sa tuile
+  # Herdr et se branche en MCP aux agents présents. Après l'agent, pour que celui-ci soit branché.
+  mkdir -p "$DST"
+  # Le MCP n'est branché qu'à l'agent choisi : l'installeur de lmstfy vise aussi d'autres agents, qui peuvent attendre une connexion.
+  install_lmstfy() {
+    L="$HOME/.local/share/lmstfy"; rm -rf "${L:?}" && mkdir -p "$L" && cp -R "$SRC/vendor/lmstfy/." "$L/" && sh "$L/install.sh" --no-mcp </dev/null || return 1
+    command -v "$AGENT" >/dev/null 2>&1 || return 0
+    lb="$BIN/lmstfy"
+    case "$AGENT" in
+      opencode) "$lb" opencode-mcp lmstfy -- "$lb" mcp ;;
+      claude) claude mcp add --scope user lmstfy -- "$lb" mcp || claude mcp get lmstfy ;;
+      codex) codex mcp add lmstfy -- "$lb" mcp ;;
+      gemini) gemini mcp add -s user lmstfy "$lb" mcp ;;
+      agy) agy mcp add lmstfy "$lb" mcp ;;
+    esac </dev/null
+  }
+  if command -v lmstfy >/dev/null 2>&1 && [ -d "$DST/mods/lmstfy" ] && [ -z "$FORCE" ]; then skip "lmstfy déjà là"
+  elif [ -f "$SRC/vendor/lmstfy/install.sh" ]; then run "lmstfy (outillage du dépôt, tuile et MCP)" install_lmstfy || fail "lmstfy"
+  else warn "lmstfy absent du paquet (lancer build.sh) : étape sautée"; fi
+fi
+
+# ── 4. Style du terminal ─────────────────────────────────────────────────────────────────────────
+if [ -n "$SHELLSTYLE" ]; then title "4 · Style du terminal"; sh "$SRC/shell.sh" || fail "style du terminal"; fi
+
+# ── 5. Layout ────────────────────────────────────────────────────────────────────────────────────
+title "5 · Layout Forge"
+mkdir -p "$DST"; n=0; kept=0
+put() { # put <chemin relatif>
+  if [ -e "$DST/$1" ] && [ -z "$FORCE" ]; then kept=$((kept + 1)); log "déjà là, laissé : $1"; return; fi
+  mkdir -p "$(dirname "$DST/$1")"; rm -rf "${DST:?}/${1:?}"; cp -R "$SRC/$1" "$DST/$1"; n=$((n + 1)); log "installé : $1"
+}
+for f in themes/forge-dark.json themes/forge-light.json mods/forge-autodiscovery mods/forge-ctxq mods/forge-greenai layouts/forge.json; do put "$f"; done
+# Herdr jamais lancé : on lui indique le layout à afficher et que l'accueil (machines distantes…) est déjà vu.
+[ -e "$DST/shared.json" ] || printf '%s\n' '{"layout":"forge","workspace.panels":["files","changes"],"frame.welcomed":"finished"}' > "$DST/shared.json"
+ok "thèmes clair et sombre, tuiles, layout ($n posés$( [ "$kept" -gt 0 ] && echo ", $kept déjà là : --force pour remplacer"))"
+[ -d "$DST/mods/lmstfy" ] || note "Tuile lmstfy absente (installée avec les agents) : la colonne de droite affichera un bloc vide."
+# L'agent dans le menu « + » de Herdr, par chemin absolu : une app ouverte depuis le Dock n'a pas ~/.local/bin.
+if [ -n "$AGENTS" ] && command -v node >/dev/null 2>&1 && command -v "$AGENT" >/dev/null 2>&1; then
+  if node - "$DST/programs.json" "$AGENT" "$(command -v "$AGENT")" "$(agent_name "$AGENT")" >>"$LOG" 2>&1 <<'NODE'
+const fs = require("fs");
+const [p, id, bin, name] = process.argv.slice(2);
+let j = {};
+try { j = JSON.parse(fs.readFileSync(p, "utf8")); } catch { if (fs.existsSync(p)) { console.log("programs.json illisible : laissé tel quel."); process.exit(1); } }
+j.programs ||= {};
+j.programs[id] = { ...(j.programs[id] ?? {}), name, run: [bin] };
+fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
+NODE
+  then ok "$AGENT déclaré à Herdr"; else fail "programs.json"; fi
+fi
+
+# ── 6. Herdr ─────────────────────────────────────────────────────────────────────────────────────
+title "6 · Herdr"
+APP=""
+for a in "$HOME/Applications/Herdr.app" "/Applications/Herdr.app"; do [ -d "$a" ] && { APP=$a; break; }; done
+if command -v herdr-app >/dev/null 2>&1 && herdr-app status >/dev/null 2>&1; then
+  for m in forge-autodiscovery forge-ctxq forge-greenai; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
+  herdr-app do overlay.close --id frame-welcome >/dev/null 2>&1 || true
+  herdr-app do layout.switch '{"name":"forge"}' >/dev/null 2>&1 || true
+  ok "Herdr affiche le layout « Forge » (ctrl-shift-L pour en changer)"
+elif [ -n "$APP" ]; then
+  open -g "$APP" && ok "Herdr s'ouvre en arrière-plan sur le layout « Forge »"
+else
+  warn "Herdr n'est pas installé : https://herdr.dev — il s'ouvrira directement sur ce layout."
+fi
+
+printf '\n'
+if [ -n "$FAILED" ]; then
+  warn "Terminé, sauf : $FAILED. Relance la même commande une fois corrigé (journal : $LOG)."
+  exit 1
+fi
+printf '  %s▍%s %sPrêt.%s %s\n' "$R" "$N" "$B" "$N" "$( [ -n "$AGENTS" ] && echo "Dans Herdr, lance $AGENT depuis le menu « + » : à sa première ouverture, il te demande de te connecter." || echo "Ouvre Herdr." )"
+if [ -n "$AGENTS" ]; then printf '  %sNouveaux terminaux : %s, ctxq et lmstfy sont dans le PATH. Changer d'"'"'agent : ./install.sh --force%s\n\n' "$D" "$AGENT" "$N"; fi
