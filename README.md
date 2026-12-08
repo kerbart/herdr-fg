@@ -7,6 +7,9 @@ Sans marque : pas de connexion d'entreprise, pas d'agent imposé.
   projet et n'ont pas encore de space : un clic ouvre le space, « × » retire la proposition.
 - À droite :
   - **lmstfy** : les outils du dépôt actif (tickets, CI, doc…) et ce qu'il reste à brancher pour l'agent.
+  - **Transcriptions** : les `.vtt` Teams téléchargés (`~/Downloads`) attendent ici. « Classer » les range dans
+    `transcripts/` du projet (avec une version markdown que ctxq indexe) ; « Résumer » et « Actions » ouvrent ton
+    harness, qui écrit le compte rendu ou la liste d'actions dans `notes/`.
   - **GreenAI** : l'énergie et le CO₂ estimés des agents du poste, sur 24 h ou 7 jours.
   - **ctxq** : l'index [ctxq](https://ctxq.dev/) du projet du terminal actif, synchronisé tout seul.
 
@@ -45,6 +48,8 @@ Journal : `~/Library/Logs/herdr-fg/install.log` (macOS), `~/.local/state/herdr-f
   `~/.codex/sessions` et `opencode stats`. agy et Gemini CLI ne laissent pas de relevé local : signalés, non
   comptés. **Estimation**, coefficients par millier de tokens surchargeables dans les props du bloc :
   `{ "wh_out": 1.0, "wh_in": 0.1, "wh_cache": 0.005, "g_per_kwh": 350 }`.
+- `fg-transcripts` lit les `.vtt` de `~/Downloads`, liste `~/projets`, déplace le fichier choisi et écrit sa version
+  markdown. Rien ne part sur le réseau ; « Résumer » / « Actions » lancent l'agent choisi à l'installation.
 - `fg-ctxq` lance `ctxq status`, et `ctxq sync` quand le dossier change (au plus une fois par minute).
   Sur clic : `ctxq setup` (écrit `.mcp.json` et `AGENTS.md` dans le dossier).
 - `fg-lmstfy` (tuile de lmstfy, ajoutée au build) : voir son README (`vendor/lmstfy` dans le paquet).

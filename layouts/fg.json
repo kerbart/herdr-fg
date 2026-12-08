@@ -460,11 +460,21 @@
           "id": "fg-lmstfy",
           "type": "block",
           "size": {
+            "px": 220
+          },
+          "content": {
+            "mod": "fg-lmstfy"
+          }
+        },
+        {
+          "id": "fg-transcripts",
+          "type": "block",
+          "size": {
             "weight": 1
           },
           "min": 150,
           "content": {
-            "mod": "fg-lmstfy"
+            "mod": "fg-transcripts"
           }
         },
         {
