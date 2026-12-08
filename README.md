@@ -10,7 +10,7 @@ Sans marque : pas de connexion d'entreprise, pas d'agent imposé.
   - **Transcriptions** : les `.vtt` Teams téléchargés (`~/Downloads`) attendent ici. « Classer » les range dans
     `transcripts/` du projet (avec une version markdown que ctxq indexe) ; « Résumer » et « Actions » ouvrent ton
     harness, qui écrit le compte rendu ou la liste d'actions dans `notes/`.
-  - **GreenAI** : l'énergie et le CO₂ estimés des agents du poste, sur 24 h ou 7 jours.
+  - **Burn** : l'énergie et le CO₂ estimés des agents du poste, sur 24 h ou 7 jours.
   - **ctxq** : l'index [ctxq](https://ctxq.dev/) du projet du terminal actif, synchronisé tout seul.
 
 ## Installer
@@ -44,7 +44,7 @@ Journal : `~/Library/Logs/herdr-fg/install.log` (macOS), `~/.local/state/herdr-f
   dossiers cachés) les dépôts git et les dossiers avec `transcripts/` ou `notes/`, puis demande à l'agent choisi
   (à défaut, le premier présent) de les regrouper en projets, sans outil. Seuls des chemins de dossiers partent,
   vers le fournisseur de cet agent. Sans agent, regroupement simple par dossier parent.
-- `fg-greenai` lance `probe.mjs` (Node, lecture seule) toutes les 10 min : tokens de `~/.claude/projects`,
+- `fg-burn` lance `probe.mjs` (Node, lecture seule) toutes les 10 min : tokens de `~/.claude/projects`,
   `~/.codex/sessions` et `opencode stats`. agy et Gemini CLI ne laissent pas de relevé local : signalés, non
   comptés. **Estimation**, coefficients par millier de tokens surchargeables dans les props du bloc :
   `{ "wh_out": 1.0, "wh_in": 0.1, "wh_cache": 0.005, "g_per_kwh": 350 }`.

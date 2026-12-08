@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// GreenAI — relevé local des tokens consommés par les agents, sur 1 et 7 jours. Lecture seule, rien ne part
+// Burn — relevé local des tokens consommés par les agents, sur 1 et 7 jours. Lecture seule, rien ne part
 // sur le réseau, aucun jeton lu. Sortie JSON : { at, agents: [{ id, name, d1: {in, cache, out}, d7: {…} }], notes }
 //   claude    ~/.claude/projects/*/*.jsonl      (usage de chaque réponse, dédoublonné par message)
 //   codex     ~/.codex/sessions/AAAA/MM/JJ/*.jsonl (last_token_usage de chaque tour)

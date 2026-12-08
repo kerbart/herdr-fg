@@ -72,7 +72,7 @@ if [ -n "$AGENTS" ]; then
   mkdir -p "$CONF"; printf '%s\n' "$AGENT" > "$CONF/agent"
   ok "agent retenu : $(agent_name "$AGENT")"
 
-  # ── 2. Node.js : pour les agents distribués par npm, lmstfy et la tuile GreenAI ────────────────────
+  # ── 2. Node.js : pour les agents distribués par npm, lmstfy et la tuile Burn ────────────────────
   title "2 · Node.js"
   node_ok() { command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -ge 22 ]; }
   install_node() {
@@ -132,7 +132,7 @@ put() { # put <chemin relatif>
   if [ -e "$DST/$1" ] && [ -z "$FORCE" ]; then kept=$((kept + 1)); log "déjà là, laissé : $1"; return; fi
   mkdir -p "$(dirname "$DST/$1")"; rm -rf "${DST:?}/${1:?}"; cp -R "$SRC/$1" "$DST/$1"; n=$((n + 1)); log "installé : $1"
 }
-for f in themes/fg-dark.json themes/fg-light.json mods/fg-brand mods/fg-autodiscovery mods/fg-ctxq mods/fg-greenai mods/fg-transcripts mods/fg-lmstfy layouts/fg.json; do [ -e "$SRC/$f" ] && put "$f"; done
+for f in themes/fg-dark.json themes/fg-light.json mods/fg-brand mods/fg-autodiscovery mods/fg-ctxq mods/fg-burn mods/fg-transcripts mods/fg-lmstfy layouts/fg.json; do [ -e "$SRC/$f" ] && put "$f"; done
 # Herdr jamais lancé : on lui indique le layout à afficher et que l'accueil (machines distantes…) est déjà vu.
 [ -e "$DST/shared.json" ] || printf '%s\n' '{"layout":"fg","workspace.panels":["files","changes"],"frame.welcomed":"finished"}' > "$DST/shared.json"
 ok "thèmes clair et sombre, tuiles, layout ($n posés$( [ "$kept" -gt 0 ] && echo ", $kept déjà là : --force pour remplacer"))"
@@ -156,7 +156,7 @@ title "6 · Herdr"
 APP=""
 for a in "$HOME/Applications/Herdr.app" "/Applications/Herdr.app"; do [ -d "$a" ] && { APP=$a; break; }; done
 if command -v herdr-app >/dev/null 2>&1 && herdr-app status >/dev/null 2>&1; then
-  for m in fg-brand fg-autodiscovery fg-ctxq fg-greenai fg-transcripts fg-lmstfy; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
+  for m in fg-brand fg-autodiscovery fg-ctxq fg-burn fg-transcripts fg-lmstfy; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
   herdr-app do overlay.close --id frame-welcome >/dev/null 2>&1 || true
   herdr-app do layout.switch '{"name":"fg"}' >/dev/null 2>&1 || true
   ok "Herdr affiche le layout « SDLC Forge » (ctrl-shift-L pour en changer)"

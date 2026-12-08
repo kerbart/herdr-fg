@@ -478,13 +478,13 @@
           }
         },
         {
-          "id": "fg-greenai",
+          "id": "fg-burn",
           "type": "block",
           "size": {
             "px": 180
           },
           "content": {
-            "mod": "fg-greenai"
+            "mod": "fg-burn"
           }
         },
         {
