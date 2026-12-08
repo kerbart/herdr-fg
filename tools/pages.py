@@ -134,7 +134,12 @@ h2{font-family:var(--head);font-weight:700;font-size:clamp(28px,3vw,46px);line-h
 .card:hover{box-shadow:0 30px 60px -30px var(--c)}.card small{font:700 11px var(--mono);letter-spacing:.14em;color:var(--c)}.card b{display:block;font:700 22px var(--head);margin:10px 0 6px}.card p{color:var(--dark-soft);line-height:1.5;font-size:15px}
 table{border-collapse:collapse;width:100%;font-size:13px;margin-top:3vh}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--dark-border)}th{font:700 12px var(--mono);color:#9A9AA2}td{font-family:var(--mono)}td a{color:#E6E6EA}td code{color:#9A9AA2;word-break:break-all}
 footer{background:var(--dark);color:#949494;font:13px var(--mono);padding:4vh var(--pad);border-top:1px solid #2A2A2E}footer .inner{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}footer a{color:var(--dark-soft);text-decoration:none}footer a:hover{color:#fff}
-@media (max-width:900px){.grid,.ways,.fam,.cards{grid-template-columns:1fr}.tile{transform:none}nav.links{display:none}.hero{padding-top:16vh}}"""
+@media (max-width:900px){.grid,.ways,.fam,.cards{grid-template-columns:minmax(0,1fr)}.tile{transform:none}nav.links{display:none}.hero{padding-top:120px}
+ :root{--pad:20px}.band{padding-top:9vh;padding-bottom:9vh}.grid>*,.cmd,.tile,.doc,.doc pre,table{min-width:0;max-width:100%}
+ .cmd{flex-wrap:wrap;padding:6px 6px 6px 14px}.cmd code{flex:1 1 100%;white-space:pre-wrap;word-break:break-all;padding:10px 0}.copy{flex:1 1 100%}
+ .tile{padding:16px;font-size:12px}.t-row small,.t-file small{display:none}.t-ok span{display:none}.t-bar span{width:84px}
+ .doc pre{font-size:12.5px}.doc code{word-break:break-word}table{display:block;overflow-x:auto}td code{font-size:11px}
+ .sum{flex-direction:column;align-items:flex-start}.sum code{font-size:11px}footer .inner{flex-direction:column}}"""
 
 JS = """<script>document.querySelectorAll(".copy").forEach(function(b){b.addEventListener("click",function(){var t=b.getAttribute("data-copy"),o=b.textContent;
 (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent=o},1600)}).catch(function(){})})})</script>"""
@@ -177,7 +182,7 @@ for m, d in MODS.items():
     s = next((x for x in sums if x[1] == f"mods/{m}.tar.gz"), None)
     alt = f'or <a href="#without-herdr">without Herdr</a> with <code>{d["alone"]}</code> · <a href="#in-herdr-the-tile-alone">the tile alone</a>' if d["alone"] else '<a href="#in-herdr-the-tile-alone">the tile alone</a>'
     if m in ("fg-ctxq", "fg-lmstfy"): alt = f'the standalone {d["name"]} · <a href="#in-herdr-with-the-sdlc-forge-layout">or the whole layout</a>'
-    chips = "".join(f"<span>{html.escape(c)}</span>" for c in d["chips"] + ["SHA-256 verified", "MIT"])
+    chips = "".join(f"<span>{html.escape(c)}</span>" for c in d["chips"] + [x for x in ["SHA-256 verified", "MIT"] if not any("SHA-256" in c and x.startswith("SHA") for c in d["chips"])])
     hero = f"""<section class="band hero"><div class="inner grid"><div>
 <p class="eyebrow">Herdr tile · {m}</p><h1>{html.escape(d["h1"])}</h1>
 <p class="lead">{html.escape(tag)}</p>
