@@ -10,7 +10,8 @@ Sans marque : pas de connexion d'entreprise, pas d'agent imposé.
   - **Transcriptions** : les `.vtt` Teams téléchargés (`~/Downloads`) attendent ici. « Classer » les range dans
     `transcripts/` du projet (avec une version markdown que ctxq indexe) ; « Résumer » et « Actions » ouvrent ton
     harness, qui écrit le compte rendu ou la liste d'actions dans `notes/`.
-  - **Burn** : l'énergie et le CO₂ estimés des agents du poste, sur 24 h ou 7 jours.
+  - **Burn** : énergie, eau et CO₂e estimés des agents du poste, sur 24 h ou 7 jours ; quatre vues qui défilent
+    (énergie, eau, CO₂e et équivalents, répartition par type de token).
   - **ctxq** : l'index [ctxq](https://ctxq.dev/) du projet du terminal actif, synchronisé tout seul.
 
 ## Installer
@@ -47,7 +48,7 @@ Journal : `~/Library/Logs/herdr-fg/install.log` (macOS), `~/.local/state/herdr-f
 - `fg-burn` lance `probe.mjs` (Node, lecture seule) toutes les 10 min : tokens de `~/.claude/projects`,
   `~/.codex/sessions` et `opencode stats`. agy et Gemini CLI ne laissent pas de relevé local : signalés, non
   comptés. **Estimation**, coefficients par millier de tokens surchargeables dans les props du bloc :
-  `{ "wh_out": 1.0, "wh_in": 0.1, "wh_cache": 0.005, "g_per_kwh": 350 }`.
+  `{ "wh_out": 1.0, "wh_in": 0.1, "wh_cache": 0.005, "g_per_kwh": 350, "l_per_kwh": 1.8 }`.
 - `fg-transcripts` lit les `.vtt` de `~/Downloads`, liste `~/projets`, déplace le fichier choisi et écrit sa version
   markdown. Rien ne part sur le réseau ; « Résumer » / « Actions » lancent l'agent choisi à l'installation.
 - `fg-ctxq` lance `ctxq status`, et `ctxq sync` quand le dossier change (au plus une fois par minute).
