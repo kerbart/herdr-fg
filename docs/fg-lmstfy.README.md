@@ -1,76 +1,84 @@
 # fg-lmstfy — lmstfy
 
-Tuile du [layout Herdr SDLC Forge](../../README.md) · [toutes les tuiles](https://sdlc-forge.com/herdr/modules/)
+**The tools your repository uses, and what is left to wire for the agent.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-lmstfy/)
 
-Les outils du dépôt actif (tickets, CI, doc, erreurs, maquettes…) et ce qu'il reste à brancher pour l'agent.
-La tuile est celle de [lmstfy](https://github.com/kerbart/lmstfy), ajoutée au paquet au build.
+The tools the active repository uses (tickets, CI, docs, errors, designs…) and what is left to wire for the agent.
+This is the tile from [lmstfy](https://github.com/kerbart/lmstfy), added to the package at build time.
 
-**Comment** : `lmstfy detect` lit le dépôt (remotes git, CI, liens de la doc, clés `ABC-123`, dépendances) et
-l'état du poste (CLI connectés, MCP déjà déclarés). Lecture seule, environ 1 s, aucun jeton lu.
+**How**: `lmstfy detect` reads the repository (git remotes, CI, links in the docs, `ABC-123` keys, dependencies) and
+the machine (CLIs signed in, MCP servers already declared). Read-only, about 1 s, no token read.
 
-**Ce qui part sur le réseau** : rien pour la détection. `lmstfy recipe` confie la détection à l'agent.
+**What leaves the machine**: nothing for detection. `lmstfy recipe` hands the detection to your agent.
 
-## Dans Herdr, avec le layout SDLC Forge
+The tile alone needs the `lmstfy` CLI: see “Without Herdr” below (with `--no-mod`, the tile being the one installed here).
 
-La tuile est posée par l'installation complète, avec les autres tuiles et l'agent de ton choix :
+## In Herdr, with the SDLC Forge layout
+
+The full install sets the tile up, already placed, with the other tiles and the agent of your choice:
 
 ```sh
 curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh
-herdr-fg-verify          # sommes SHA-256 du paquet et des fichiers posés
+herdr-fg-verify          # SHA-256 of the package and of every installed file
 ```
 
-La tuile y est déjà placée ; rien d'autre à faire.
+## In Herdr, the tile alone
 
-## Dans Herdr, la tuile seule (sans le layout SDLC Forge)
-
-Pour l'ajouter à un layout Herdr existant. Linux : `sha256sum` ; macOS : `shasum -a 256`.
+To add it to a Herdr layout of your own. Linux: `sha256sum`; macOS: `shasum -a 256`.
 
 ```sh
 mkdir -p ~/fg && cd ~/fg
 curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS -o SHA256SUMS
 curl -fsSL --create-dirs https://sdlc-forge.com/herdr/mods/fg-lmstfy.tar.gz -o mods/fg-lmstfy.tar.gz
-grep ' mods/fg-lmstfy.tar.gz$' SHA256SUMS | sha256sum -c -        # doit afficher « OK »
+grep ' mods/fg-lmstfy.tar.gz$' SHA256SUMS | sha256sum -c -        # must print “OK”
 mkdir -p ~/.config/herdr-app/mods
 tar -xzf mods/fg-lmstfy.tar.gz -C ~/.config/herdr-app/mods
-(cd ~/.config/herdr-app/mods/fg-lmstfy && sha256sum -c MANIFEST.sha256 && echo conforme)
+(cd ~/.config/herdr-app/mods/fg-lmstfy && sha256sum -c MANIFEST.sha256)
 herdr-app check ~/.config/herdr-app/mods/fg-lmstfy
 ```
 
-Ajoute ensuite ce bloc dans la colonne de droite de ton layout (`~/.config/herdr-app/layouts/<layout>.json`), puis recharge le
-layout (ctrl-shift-L) :
+Then add this block to the right column of your layout (`~/.config/herdr-app/layouts/<layout>.json`) and reload the layout
+(ctrl-shift-L):
 
 ```json
 { "id": "fg-lmstfy", "type": "block", "size": { "px": 260 }, "content": { "mod": "fg-lmstfy" } }
 ```
 
-## Sans Herdr (Claude Code, OpenCode, Codex…)
+## Without Herdr (Claude Code, OpenCode, Codex…)
 
-lmstfy est d'abord un CLI et un serveur MCP. Son paquet est publié à côté de herdr-fg :
+lmstfy is first a CLI and an MCP server. Its installer checks the SHA-256 of the archive against `SHA256SUMS`:
 
 ```sh
-mkdir -p ~/.local/share/fg && cd ~/.local/share/fg
-curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS -o SHA256SUMS
-curl -fsSLO https://sdlc-forge.com/herdr/lmstfy.tar.gz
-grep ' lmstfy.tar.gz$' SHA256SUMS | sha256sum -c -
-tar -xzf lmstfy.tar.gz                   # → lmstfy/
-sh lmstfy/install.sh --no-mod            # CLI dans ~/.local/bin + MCP dans les agents présents
+curl -fsSL https://sdlc-forge.com/herdr/lmstfy.sh | sh -s -- --no-mod   # CLI in ~/.local/bin + MCP in the agents found
 
-cd ~/projets/acme
-lmstfy                                   # ce que le dépôt utilise et ce qui est branché
-lmstfy recipe --agent claude             # l'agent affine → .lmstfy/recipe.{json,md}
-lmstfy apply                             # branche, étape par étape
+cd ~/projects/acme
+lmstfy                                   # what the repository uses and what is wired
+lmstfy recipe --agent claude             # the agent refines it → .lmstfy/recipe.{json,md}
+lmstfy apply                             # wires it, step by step
 ```
 
-Sans MCP : `--no-mcp`, puis `lmstfy prompt` à coller dans n'importe quel agent.
+Without MCP: `--no-mcp`, then paste `lmstfy prompt` into any agent. Full docs: [kerbart/lmstfy](https://github.com/kerbart/lmstfy).
 
-## Vérifier
+## Verify
 
-- **Avant d'installer** : la somme de `fg-lmstfy.tar.gz` est dans [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS), publiée sur le site et
-  jointe à chaque [release GitHub](https://github.com/kerbart/herdr-fg/releases). Les deux doivent être identiques.
-- **Une fois posée** : chaque tuile contient son `MANIFEST.sha256` (une ligne par fichier).
-  `herdr-fg-verify` les contrôle toutes ; pour cette tuile seule :
-  `cd ~/.config/herdr-app/mods/fg-lmstfy && sha256sum -c MANIFEST.sha256`.
+- **Before installing**: the checksum of `fg-lmstfy.tar.gz` is in [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS), published on the site
+  and attached to every [GitHub release](https://github.com/kerbart/herdr-fg/releases). Both must match.
+- **Once installed**: each tile ships its `MANIFEST.sha256` (one line per file). `herdr-fg-verify` checks them all;
+  for this tile only: `cd ~/.config/herdr-app/mods/fg-lmstfy && sha256sum -c MANIFEST.sha256`.
 
-## Désinstaller
+## Uninstall
 
-Retire le bloc `fg-lmstfy` du layout, puis `rm -rf ~/.config/herdr-app/mods/fg-lmstfy`. Pour lmstfy lui-même : `rm ~/.local/bin/lmstfy` et retirer le serveur MCP `lmstfy` de tes agents.
+Remove the `fg-lmstfy` block from the layout, then `rm -rf ~/.config/herdr-app/mods/fg-lmstfy`. For lmstfy itself: `rm ~/.local/bin/lmstfy` and remove the `lmstfy` MCP server from your agents.
+
+## Part of SDLC Forge
+
+Small, local-first tools that give a coding agent the context it is missing. Each one works on its own; together they
+make the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
+
+| | Tool | What it does |
+|---|---|---|
+| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://github.com/kerbart/ctxq) · [ctxq.dev](https://ctxq.dev) | Indexes docs, live inventories and code; agents ask over MCP and get short, sourced passages |
+| <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://github.com/kerbart/lmstfy) | Detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires them to the agent |
+| <img src="https://sdlc-forge.com/assets/burn-192.png" width="28" alt=""> | [**Burn**](https://github.com/kerbart/herdr-fg/tree/main/mods/fg-burn) | Estimated energy, water and CO₂e of your agents, read from local logs |
+| <img src="https://sdlc-forge.com/assets/favicon.png" width="28" alt=""> | [**herdr-fg**](https://github.com/kerbart/herdr-fg) | The [Herdr](https://herdr.dev) layout that brings them together, with the agent you choose |
+
+[sdlc-forge.com](https://sdlc-forge.com) · [all tiles](https://sdlc-forge.com/herdr/modules/) · MIT licensed

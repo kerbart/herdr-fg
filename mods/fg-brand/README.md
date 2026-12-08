@@ -1,55 +1,66 @@
-# fg-brand — SDLC Forge (en-tête)
+# fg-brand — SDLC Forge header
 
-Tuile du [layout Herdr SDLC Forge](../../README.md) · [toutes les tuiles](https://sdlc-forge.com/herdr/modules/)
+**The layout's header: the SDLC Forge logo, light or dark.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-brand/)
 
-L'en-tête du layout : le logo SDLC Forge, en version claire ou sombre selon le thème. Aucune commande, rien sur
-le réseau. Les thèmes `fg-dark` et `fg-light` (orange `#F25C1F`) sont livrés avec le layout complet.
+The layout's header: the SDLC Forge logo, in its light or dark version depending on the theme. No command, nothing on
+the network. The `fg-dark` and `fg-light` themes (orange `#F25C1F`) come with the full layout.
 
-## Dans Herdr, avec le layout SDLC Forge
+## In Herdr, with the SDLC Forge layout
 
-La tuile est posée par l'installation complète, avec les autres tuiles et l'agent de ton choix :
+The full install sets the tile up, already placed, with the other tiles and the agent of your choice:
 
 ```sh
 curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh
-herdr-fg-verify          # sommes SHA-256 du paquet et des fichiers posés
+herdr-fg-verify          # SHA-256 of the package and of every installed file
 ```
 
-La tuile y est déjà placée ; rien d'autre à faire.
+## In Herdr, the tile alone
 
-## Dans Herdr, la tuile seule (sans le layout SDLC Forge)
-
-Pour l'ajouter à un layout Herdr existant. Linux : `sha256sum` ; macOS : `shasum -a 256`.
+To add it to a Herdr layout of your own. Linux: `sha256sum`; macOS: `shasum -a 256`.
 
 ```sh
 mkdir -p ~/fg && cd ~/fg
 curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS -o SHA256SUMS
 curl -fsSL --create-dirs https://sdlc-forge.com/herdr/mods/fg-brand.tar.gz -o mods/fg-brand.tar.gz
-grep ' mods/fg-brand.tar.gz$' SHA256SUMS | sha256sum -c -        # doit afficher « OK »
+grep ' mods/fg-brand.tar.gz$' SHA256SUMS | sha256sum -c -        # must print “OK”
 mkdir -p ~/.config/herdr-app/mods
 tar -xzf mods/fg-brand.tar.gz -C ~/.config/herdr-app/mods
-(cd ~/.config/herdr-app/mods/fg-brand && sha256sum -c MANIFEST.sha256 && echo conforme)
+(cd ~/.config/herdr-app/mods/fg-brand && sha256sum -c MANIFEST.sha256)
 herdr-app check ~/.config/herdr-app/mods/fg-brand
 ```
 
-Ajoute ensuite ce bloc dans la colonne de droite, en premier de ton layout (`~/.config/herdr-app/layouts/<layout>.json`), puis recharge le
-layout (ctrl-shift-L) :
+Then add this block to the right column, first of your layout (`~/.config/herdr-app/layouts/<layout>.json`) and reload the layout
+(ctrl-shift-L):
 
 ```json
 { "id": "fg-brand", "type": "block", "size": { "px": 64 }, "content": { "mod": "fg-brand" } }
 ```
 
-## Sans Herdr
+## Without Herdr
 
-Sans objet : c'est un élément visuel de Herdr. Les logos (`logo-dark.png`, `logo-light.png`) sont dans l'archive.
+Not applicable: it is a Herdr visual element. The logos (`logo-dark.png`, `logo-light.png`) are in the archive.
 
-## Vérifier
+## Verify
 
-- **Avant d'installer** : la somme de `fg-brand.tar.gz` est dans [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS), publiée sur le site et
-  jointe à chaque [release GitHub](https://github.com/kerbart/herdr-fg/releases). Les deux doivent être identiques.
-- **Une fois posée** : chaque tuile contient son `MANIFEST.sha256` (une ligne par fichier).
-  `herdr-fg-verify` les contrôle toutes ; pour cette tuile seule :
-  `cd ~/.config/herdr-app/mods/fg-brand && sha256sum -c MANIFEST.sha256`.
+- **Before installing**: the checksum of `fg-brand.tar.gz` is in [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS), published on the site
+  and attached to every [GitHub release](https://github.com/kerbart/herdr-fg/releases). Both must match.
+- **Once installed**: each tile ships its `MANIFEST.sha256` (one line per file). `herdr-fg-verify` checks them all;
+  for this tile only: `cd ~/.config/herdr-app/mods/fg-brand && sha256sum -c MANIFEST.sha256`.
 
-## Désinstaller
+## Uninstall
 
-Retire le bloc `fg-brand` du layout, puis `rm -rf ~/.config/herdr-app/mods/fg-brand`.
+Remove the `fg-brand` block from the layout, then `rm -rf ~/.config/herdr-app/mods/fg-brand`.
+
+## Part of SDLC Forge
+
+Small, local-first tools that give a coding agent the context it is missing. Each one works on its own; together they
+make the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
+
+| | Tool | What it does |
+|---|---|---|
+| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://github.com/kerbart/ctxq) · [ctxq.dev](https://ctxq.dev) | Indexes docs, live inventories and code; agents ask over MCP and get short, sourced passages |
+| <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://github.com/kerbart/lmstfy) | Detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires them to the agent |
+| <img src="https://sdlc-forge.com/assets/burn-192.png" width="28" alt=""> | [**Burn**](https://github.com/kerbart/herdr-fg/tree/main/mods/fg-burn) | Estimated energy, water and CO₂e of your agents, read from local logs |
+| <img src="https://sdlc-forge.com/assets/favicon.png" width="28" alt=""> | [**herdr-fg**](https://github.com/kerbart/herdr-fg) | The [Herdr](https://herdr.dev) layout that brings them together, with the agent you choose |
+
+[sdlc-forge.com](https://sdlc-forge.com) · [all tiles](https://sdlc-forge.com/herdr/modules/) · MIT licensed

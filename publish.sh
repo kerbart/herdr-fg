@@ -17,4 +17,4 @@ echo "site : https://sdlc-forge.com/herdr/ ($V)"
 [ -z "$(git status --porcelain)" ] || { echo "Dépôt non commité : release sautée." >&2; exit 1; }
 git fetch -q origin && [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "HEAD ≠ origin/main : pousse d'abord." >&2; exit 1; }
 gh release create "v$V" --target main --title "herdr-fg $V" --notes "Sommes SHA-256 : SHA256SUMS (identique à https://sdlc-forge.com/herdr/SHA256SUMS). Vérifier une installation : herdr-fg-verify --online. Pages des tuiles : https://sdlc-forge.com/herdr/modules/" \
-  dist/install.sh dist/herdr-fg.tar.gz dist/lmstfy.tar.gz dist/MANIFEST.sha256 dist/SHA256SUMS dist/mods/*.tar.gz
+  dist/install.sh dist/herdr-fg.tar.gz dist/lmstfy.sh dist/lmstfy.tar.gz dist/MANIFEST.sha256 dist/SHA256SUMS dist/mods/*.tar.gz

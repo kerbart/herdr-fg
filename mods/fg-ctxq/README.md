@@ -1,71 +1,82 @@
 # fg-ctxq — ctxq
 
-Tuile du [layout Herdr SDLC Forge](../../README.md) · [toutes les tuiles](https://sdlc-forge.com/herdr/modules/)
+**The ctxq index of the project you are in, kept in sync.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-ctxq/)
 
-L'index [ctxq](https://ctxq.dev/) du projet où se trouve le terminal actif : installé ou non, indexé ou non, fraîcheur.
-`ctxq status` à chaque changement de dossier, `ctxq sync` quand il change (au plus une fois par minute). Sur clic :
-installer ctxq, indexer, `ctxq setup` (écrit `.mcp.json` et `AGENTS.md` dans le dossier).
+The [ctxq](https://ctxq.dev) index of the project the active terminal is in: installed or not, indexed or not, how fresh.
+`ctxq status` on every folder change, `ctxq sync` when it changes (at most once a minute). On click: install ctxq,
+index, `ctxq setup` (writes `.mcp.json` and `AGENTS.md` into the folder).
 
-**Ce qui part sur le réseau** : rien par défaut (embeddings locaux). L'option Ollama ouvre un onglet pour la choisir.
+**What leaves the machine**: nothing by default (local embeddings). Switching to Ollama opens a tab to set it up.
 
-## Dans Herdr, avec le layout SDLC Forge
+## In Herdr, with the SDLC Forge layout
 
-La tuile est posée par l'installation complète, avec les autres tuiles et l'agent de ton choix :
+The full install sets the tile up, already placed, with the other tiles and the agent of your choice:
 
 ```sh
 curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh
-herdr-fg-verify          # sommes SHA-256 du paquet et des fichiers posés
+herdr-fg-verify          # SHA-256 of the package and of every installed file
 ```
 
-La tuile y est déjà placée ; rien d'autre à faire.
+## In Herdr, the tile alone
 
-## Dans Herdr, la tuile seule (sans le layout SDLC Forge)
-
-Pour l'ajouter à un layout Herdr existant. Linux : `sha256sum` ; macOS : `shasum -a 256`.
+To add it to a Herdr layout of your own. Linux: `sha256sum`; macOS: `shasum -a 256`.
 
 ```sh
 mkdir -p ~/fg && cd ~/fg
 curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS -o SHA256SUMS
 curl -fsSL --create-dirs https://sdlc-forge.com/herdr/mods/fg-ctxq.tar.gz -o mods/fg-ctxq.tar.gz
-grep ' mods/fg-ctxq.tar.gz$' SHA256SUMS | sha256sum -c -        # doit afficher « OK »
+grep ' mods/fg-ctxq.tar.gz$' SHA256SUMS | sha256sum -c -        # must print “OK”
 mkdir -p ~/.config/herdr-app/mods
 tar -xzf mods/fg-ctxq.tar.gz -C ~/.config/herdr-app/mods
-(cd ~/.config/herdr-app/mods/fg-ctxq && sha256sum -c MANIFEST.sha256 && echo conforme)
+(cd ~/.config/herdr-app/mods/fg-ctxq && sha256sum -c MANIFEST.sha256)
 herdr-app check ~/.config/herdr-app/mods/fg-ctxq
 ```
 
-Ajoute ensuite ce bloc dans la colonne de droite de ton layout (`~/.config/herdr-app/layouts/<layout>.json`), puis recharge le
-layout (ctrl-shift-L) :
+Then add this block to the right column of your layout (`~/.config/herdr-app/layouts/<layout>.json`) and reload the layout
+(ctrl-shift-L):
 
 ```json
 { "id": "fg-ctxq", "type": "block", "size": { "px": 200 }, "content": { "mod": "fg-ctxq" } }
 ```
 
-## Sans Herdr (Claude Code, OpenCode, Codex, Copilot, Gemini CLI…)
+## Without Herdr (Claude Code, OpenCode, Codex, Copilot, Gemini CLI…)
 
-La tuile n'est qu'un tableau de bord : sans Herdr, on utilise ctxq directement. Son installeur vérifie lui-même la
-somme SHA-256 de l'archive (GitHub Releases, [github.com/kerbart/ctxq](https://github.com/kerbart/ctxq)).
+The tile is only a dashboard: without Herdr, use ctxq directly. Its installer verifies the SHA-256 of the archive
+itself (GitHub Releases of [kerbart/ctxq](https://github.com/kerbart/ctxq)).
 
 ```sh
-curl -fsSL https://ctxq.dev/install.sh | sh     # → ~/.local/bin/ctxq, sans root
-cd ~/projets/acme
-ctxq index                                      # première indexation
-ctxq setup                                      # MCP pour les agents présents + AGENTS.md
-ctxq setup --client opencode                    # ou un agent précis (claude, codex, copilot, cursor, vscode…)
-ctxq sync                                       # après des changements (ou laisse l'agent l'appeler)
-ctxq search "où est géré le paiement ?"
+curl -fsSL https://ctxq.dev/install.sh | sh     # → ~/.local/bin/ctxq, no root
+cd ~/projects/acme
+ctxq index                                      # first indexing
+ctxq setup                                      # MCP for the agents found + AGENTS.md
+ctxq setup --client opencode                    # or one agent (claude, codex, copilot, cursor, vscode…)
+ctxq sync                                       # after changes (or let the agent call it)
+ctxq search "where is payment handled?"
 ```
 
-L'agent appelle ensuite ctxq par MCP au lieu de parcourir les fichiers. Retirer : `ctxq setup --uninstall`.
+The agent then asks ctxq over MCP instead of walking the files. Remove: `ctxq setup --uninstall`.
 
-## Vérifier
+## Verify
 
-- **Avant d'installer** : la somme de `fg-ctxq.tar.gz` est dans [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS), publiée sur le site et
-  jointe à chaque [release GitHub](https://github.com/kerbart/herdr-fg/releases). Les deux doivent être identiques.
-- **Une fois posée** : chaque tuile contient son `MANIFEST.sha256` (une ligne par fichier).
-  `herdr-fg-verify` les contrôle toutes ; pour cette tuile seule :
-  `cd ~/.config/herdr-app/mods/fg-ctxq && sha256sum -c MANIFEST.sha256`.
+- **Before installing**: the checksum of `fg-ctxq.tar.gz` is in [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS), published on the site
+  and attached to every [GitHub release](https://github.com/kerbart/herdr-fg/releases). Both must match.
+- **Once installed**: each tile ships its `MANIFEST.sha256` (one line per file). `herdr-fg-verify` checks them all;
+  for this tile only: `cd ~/.config/herdr-app/mods/fg-ctxq && sha256sum -c MANIFEST.sha256`.
 
-## Désinstaller
+## Uninstall
 
-Retire le bloc `fg-ctxq` du layout, puis `rm -rf ~/.config/herdr-app/mods/fg-ctxq`.
+Remove the `fg-ctxq` block from the layout, then `rm -rf ~/.config/herdr-app/mods/fg-ctxq`.
+
+## Part of SDLC Forge
+
+Small, local-first tools that give a coding agent the context it is missing. Each one works on its own; together they
+make the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
+
+| | Tool | What it does |
+|---|---|---|
+| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://github.com/kerbart/ctxq) · [ctxq.dev](https://ctxq.dev) | Indexes docs, live inventories and code; agents ask over MCP and get short, sourced passages |
+| <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://github.com/kerbart/lmstfy) | Detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires them to the agent |
+| <img src="https://sdlc-forge.com/assets/burn-192.png" width="28" alt=""> | [**Burn**](https://github.com/kerbart/herdr-fg/tree/main/mods/fg-burn) | Estimated energy, water and CO₂e of your agents, read from local logs |
+| <img src="https://sdlc-forge.com/assets/favicon.png" width="28" alt=""> | [**herdr-fg**](https://github.com/kerbart/herdr-fg) | The [Herdr](https://herdr.dev) layout that brings them together, with the agent you choose |
+
+[sdlc-forge.com](https://sdlc-forge.com) · [all tiles](https://sdlc-forge.com/herdr/modules/) · MIT licensed

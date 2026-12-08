@@ -25,8 +25,9 @@ tar -C "$tmp" -czf "$HERE/dist/herdr-fg.tar.gz" herdr-fg
 # Chaque tuile seule (Herdr sans le layout, ou harness autonome), avec son MANIFEST.sha256.
 for m in "$tmp/herdr-fg/mods"/*/; do m=$(basename "$m"); tar -C "$tmp/herdr-fg/mods" -czf "$HERE/dist/mods/$m.tar.gz" "$m"; done
 tar -C "$tmp/herdr-fg/vendor" -czf "$HERE/dist/lmstfy.tar.gz" lmstfy     # lmstfy seul, pour un harness sans Herdr
+cp "$tmp/herdr-fg/vendor/lmstfy/install.sh" "$HERE/dist/lmstfy.sh"          # curl -fsSL …/herdr/lmstfy.sh | sh
 cp "$HERE/bootstrap.sh" "$HERE/dist/install.sh"; printf '%s\n' "$V" > "$HERE/dist/version"
 cp "$tmp/herdr-fg/MANIFEST.sha256" "$HERE/dist/MANIFEST.sha256"
-( cd "$HERE/dist" && for f in install.sh herdr-fg.tar.gz lmstfy.tar.gz MANIFEST.sha256 mods/*.tar.gz; do printf '%s  %s\n' "$(sha "$f")" "$f"; done > SHA256SUMS )
+( cd "$HERE/dist" && for f in install.sh herdr-fg.tar.gz lmstfy.sh lmstfy.tar.gz MANIFEST.sha256 mods/*.tar.gz; do printf '%s  %s\n' "$(sha "$f")" "$f"; done > SHA256SUMS )
 cat "$HERE/dist/SHA256SUMS"
 echo "herdr-fg.tar.gz $V ($(du -h "$HERE/dist/herdr-fg.tar.gz" | cut -f1))"

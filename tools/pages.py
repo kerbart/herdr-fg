@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Pages des tuiles : README de chaque tuile -> <sortie>/modules/<tuile>/index.html, plus l'index des tuiles
-avec les sommes SHA-256 publiées. Usage : tools/pages.py <dist> <sortie>   (ex. dist ../ps-forge-site/site/herdr)"""
+"""Tile pages: each tile README -> <out>/modules/<tile>/index.html, plus the tile index with the published
+SHA-256 checksums. Usage: tools/pages.py <dist> <out>   (e.g. dist ../ps-forge-site/site/herdr)"""
 import html, os, re, sys
 import markdown
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST, OUT = sys.argv[1], sys.argv[2]
-MODS = [("fg-autodiscovery", "Projets détectés", "mods/fg-autodiscovery/README.md"),
+MODS = [("fg-autodiscovery", "Projects detected", "mods/fg-autodiscovery/README.md"),
         ("fg-burn", "Burn", "mods/fg-burn/README.md"),
-        ("fg-transcripts", "Transcriptions", "mods/fg-transcripts/README.md"),
+        ("fg-transcripts", "Transcripts", "mods/fg-transcripts/README.md"),
         ("fg-ctxq", "ctxq", "mods/fg-ctxq/README.md"),
         ("fg-lmstfy", "lmstfy", "docs/fg-lmstfy.README.md"),
-        ("fg-brand", "En-tête SDLC Forge", "mods/fg-brand/README.md")]
+        ("fg-brand", "SDLC Forge header", "mods/fg-brand/README.md")]
+FAMILY = open(os.path.join(HERE, "README.md")).read().split("## Part of SDLC Forge", 1)[1]
+FAMILY = "## Part of SDLC Forge" + FAMILY
 version = open(os.path.join(DIST, "version")).read().strip()
 sums = [l.split("  ", 1) for l in open(os.path.join(DIST, "SHA256SUMS")).read().splitlines() if l]
 
@@ -37,10 +39,10 @@ td code{word-break:break-all}.cards{display:grid;grid-template-columns:repeat(au
 .v{color:var(--soft);font-size:14px}"""
 
 def page(title, active, body):
-    links = '<a href="/">SDLC Forge</a><a href="/herdr/modules/"%s>Toutes les tuiles</a>' % (' class="on"' if active == "index" else "")
+    links = '<a href="/">SDLC Forge</a><a href="/herdr/modules/"%s>All tiles</a>' % (' class="on"' if active == "index" else "")
     links += "".join(f'<a href="/herdr/modules/{m}/"{" class=on" if m == active else ""}>{html.escape(t)}</a>' for m, t, _ in MODS)
     return f"""<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)} · Herdr SDLC Forge</title><meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/assets/favicon.png"><style>{CSS}</style></head>
 <body><main><nav>{links}</nav>
@@ -55,7 +57,7 @@ def md(text):
 
 for m, t, src in MODS:
     raw = open(os.path.join(HERE, src)).read()
-    raw = re.sub(r"^Tuile du .*\n", "", raw, count=1, flags=re.M)     # remplacé par la navigation
+    raw = re.sub(r" A tile of the \[Herdr.*$", "", raw, count=1, flags=re.M)     # the nav bar does this
     first, rest = raw.split("\n", 1)
     h = re.sub(r"^# (\S+) — (.*)$", lambda x: f"<h1>{html.escape(x[2])} <span>{x[1]}</span></h1>", first)
     s = next((x for x in sums if x[1] == f"mods/{m}.tar.gz"), None)
@@ -65,15 +67,16 @@ for m, t, src in MODS:
 
 cards = "".join(f'<a class="card" href="/herdr/modules/{m}/"><b>{html.escape(t)}</b><small>{m}</small></a>' for m, t, _ in MODS)
 rows = "".join(f"<tr><td><a href=\"/herdr/{html.escape(f)}\">{html.escape(f)}</a></td><td><code>{h}</code></td></tr>" for h, f in sums)
-idx = f"""<h1>Les tuiles du layout <span>Herdr SDLC Forge</span></h1>
-<p>Chaque tuile s'installe avec le layout complet, seule dans un layout Herdr existant, ou sans Herdr à côté de ton
-harness (Claude Code, OpenCode, Codex, agy, Gemini CLI). Chaque page donne la marche à suivre exacte.</p>
-<pre><code>curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh     # tout : une question, l'agent
-herdr-fg-verify                                           # vérifie les sommes de ce qui est posé</code></pre>
+idx = f"""<h1>The tiles of the <span>Herdr SDLC Forge</span> layout</h1>
+<p>Each tile installs with the full layout, alone in a Herdr layout of yours, or without Herdr next to your agent
+(Claude Code, OpenCode, Codex, agy, Gemini CLI). Each page gives the exact steps. Source:
+<a href="https://github.com/kerbart/herdr-fg">github.com/kerbart/herdr-fg</a>.</p>
+<pre><code>curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh     # everything: one question, the agent
+herdr-fg-verify                                           # checks the SHA-256 of what is installed</code></pre>
 <div class="cards">{cards}</div>
-<h2>Sommes SHA-256 de la version {html.escape(version)}</h2>
-<p>Les mêmes fichiers et les mêmes sommes sont joints à la <a href="https://github.com/kerbart/herdr-fg/releases">release GitHub</a> :
-deux sources à comparer. L'installation vérifie la somme du paquet ; <code>HERDR_FG_SHA256=&lt;somme&gt;</code> impose celle relevée sur GitHub.</p>
-<table><tr><th>Fichier</th><th>SHA-256</th></tr>{rows}</table>"""
-open(os.path.join(OUT, "modules", "index.html"), "w").write(page("Tuiles", "index", idx))
+<h2>SHA-256 checksums, version {html.escape(version)}</h2>
+<p>The same files and checksums are attached to the <a href="https://github.com/kerbart/herdr-fg/releases">GitHub release</a>:
+two sources to compare. The installer checks the package; <code>HERDR_FG_SHA256=&lt;sha256&gt;</code> pins the one from GitHub.</p>
+<table><tr><th>File</th><th>SHA-256</th></tr>{rows}</table>"""
+open(os.path.join(OUT, "modules", "index.html"), "w").write(page("Tiles", "index", idx + md(FAMILY)))
 print(f"{len(MODS)} pages + index → {OUT}/modules")
