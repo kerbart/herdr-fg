@@ -1,8 +1,8 @@
 # shellcheck shell=sh
 # Affichage commun aux scripts d'installation (sourcé, POSIX sh).
 # Une ligne par étape ; le détail des commandes va dans le journal, jamais à l'écran.
-LOG=${HERDR_FORGE_LOG:-$HOME/Library/Logs/herdr-forge/install.log}
-case "$(uname -s)" in Darwin) ;; *) LOG=${HERDR_FORGE_LOG:-$HOME/.local/state/herdr-forge/install.log} ;; esac
+LOG=${HERDR_FG_LOG:-$HOME/Library/Logs/herdr-fg/install.log}
+case "$(uname -s)" in Darwin) ;; *) LOG=${HERDR_FG_LOG:-$HOME/.local/state/herdr-fg/install.log} ;; esac
 mkdir -p "$(dirname "$LOG")"; (umask 077; : >>"$LOG")
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then

@@ -18,7 +18,7 @@ const kilo = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : n >= 1e3 ? `${Math.
 const wh = (n) => n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)} kWh` : `${Math.round(n)} Wh`;
 const grams = (n) => n >= 1000 ? `${(n / 1000).toFixed(1)} kg` : `${Math.round(n)} g`;
 
-export default class ForgeGreenai extends View {
+export default class FgGreenai extends View {
   init(props, cx) {
     this.k = { wh_out: 1.0, wh_in: 0.1, wh_cache: 0.005, g_per_kwh: 350, ...(props ?? {}) };
     this.data = null;
@@ -35,7 +35,7 @@ export default class ForgeGreenai extends View {
     this.busy = true; cx.notify();
     cx.spawn(async (cx) => {
       try {
-        const r = await exec("sh", ["-c", RUN, "sh", `${appHome()}/mods/forge-greenai/probe.mjs`], { timeout: 90000 });
+        const r = await exec("sh", ["-c", RUN, "sh", `${appHome()}/mods/fg-greenai/probe.mjs`], { timeout: 90000 });
         this.data = JSON.parse(r.stdout); this.error = null;
       } catch (e) { this.error = r_msg(e); }
       this.busy = false; cx.notify();
@@ -80,7 +80,7 @@ export default class ForgeGreenai extends View {
   render() {
     const t = theme();
     return v_flex().size_full().bg(t.chrome).text_color(t.foreground)
-      .child(h_flex().id("forge-greenai-head").h(38).px(14).gap(8).flex_none().items_center()
+      .child(h_flex().id("fg-greenai-head").h(38).px(14).gap(8).flex_none().items_center()
         .child(div().id("greenai-title").text_size(10.5).font_family(MONO).font_semibold().text_color(t.accent)
           .tooltip(`Estimation : ${this.k.wh_out} Wh / 1 000 tokens générés, ${this.k.wh_in} lus, ${this.k.wh_cache} en cache ; ${this.k.g_per_kwh} gCO₂e / kWh. Clic : relever.`)
           .on_click((_e, cx) => this.refresh(cx)).child("GREENAI"))
@@ -89,7 +89,7 @@ export default class ForgeGreenai extends View {
         .child(div().id("greenai-period").px(8).h(22).flex().items_center().rounded(6).text_size(10.5).font_family(MONO).text_color(t.muted)
           .hover((s) => s.bg(t.surface)).on_click((_e, cx) => { this.week = !this.week; cx.notify(); })
           .child(this.week ? "7 j" : "24 h")))
-      .child(v_flex().id("forge-greenai-body").flex_1().min_h(0).px(14).pb(12).gap(8).overflow_y_scrollbar().children(this.body(t)));
+      .child(v_flex().id("fg-greenai-body").flex_1().min_h(0).px(14).pb(12).gap(8).overflow_y_scrollbar().children(this.body(t)));
   }
 }
 

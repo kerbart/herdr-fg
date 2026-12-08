@@ -1,10 +1,10 @@
 // Tuile « Projets détectés », sous la liste des spaces : les dossiers de ce poste
 // qui ressemblent à un projet et n'ont pas encore de space. Un clic ouvre le space ; « × » retire la proposition.
 // Détection : un balayage local (dépôts git, dossiers avec transcripts/ ou notes/), puis l'agent choisi à
-// l'installation (~/.config/herdr-forge/agent ; à défaut, le premier agent présent) regroupe ces dossiers en
+// l'installation (~/.config/herdr-fg/agent ; à défaut, le premier agent présent) regroupe ces dossiers en
 // projets, sans outil ni lecture de fichier : seuls des chemins de dossiers partent, vers le fournisseur de
 // cet agent. Sans agent connecté, un regroupement simple par dossier parent.
-// Résultat et propositions retirées : forge-autodiscovery.json dans le dossier de Herdr.
+// Résultat et propositions retirées : fg-autodiscovery.json dans le dossier de Herdr.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { exec, appHome, home, theme, checking, run, spaces, readTextFile, writeTextFile } from "herdr";
@@ -20,7 +20,7 @@ const AGENTS = {
   codex: (q) => ["codex", "exec", "--skip-git-repo-check", "--sandbox", "read-only", q],
   gemini: (q) => ["gemini", "-p", q],
 };
-const PICK = `cat "\${XDG_CONFIG_HOME:-$HOME/.config}/herdr-forge/agent" 2>/dev/null; true`;
+const PICK = `cat "\${XDG_CONFIG_HOME:-$HOME/.config}/herdr-fg/agent" 2>/dev/null; true`;
 // « jours<TAB>genre<TAB>chemin relatif au dossier personnel », les plus récents d'abord.
 // Documents, Bureau et Téléchargements sont laissés de côté : macOS y demande une autorisation, et le balayage reste bloqué.
 const SCAN = `cd "$HOME" || exit 1; now=$(date +%s)
@@ -34,7 +34,7 @@ Regroupe-les en projets. Règle : un projet = un seul dossier racine. Plusieurs 
 N'utilise aucun outil, ne lis aucun fichier. Réponds uniquement par un tableau JSON, sans texte autour : [{"folder":"chemin relatif","name":"nom court","why":"raison en 6 mots au plus"}]
 `;
 // L'agent tourne dans un dossier vide, sans navigateur : pas de session = échec, pas de fenêtre de connexion.
-const RUN = 'mkdir -p "$HOME/.cache/forge-autodiscovery" && cd "$HOME/.cache/forge-autodiscovery" && PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH" BROWSER=true exec "$@" </dev/null';
+const RUN = 'mkdir -p "$HOME/.cache/fg-autodiscovery" && cd "$HOME/.cache/fg-autodiscovery" && PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH" BROWSER=true exec "$@" </dev/null';
 const EXIST = 'cd "$HOME" && for d in "$@"; do [ -d "$d" ] && printf "%s\\n" "$d"; done; true';
 // Dossiers qui ne sont que des rangements : le projet est un cran plus bas.
 const SHELVES = new Set(["projets", "projects", "Developer", "repos", "dev", "src", "code", "work", "Documents", "Desktop", "git", "labs"]);
@@ -56,9 +56,9 @@ function simple(rows) {
   return out.slice(0, MAX);
 }
 
-export default class ForgeAutodiscovery extends View {
+export default class FgAutodiscovery extends View {
   init(_props, cx) {
-    this.file = `${appHome()}/forge-autodiscovery.json`;
+    this.file = `${appHome()}/fg-autodiscovery.json`;
     this.found = null;   // [{ folder, name, why }], chemins relatifs au dossier personnel
     this.ignored = [];
     this.by = null;      // nom de l'agent, ou "simple"
@@ -127,15 +127,15 @@ export default class ForgeAutodiscovery extends View {
 
   row(t, o) {
     const path = `${home()}/${o.folder}`;
-    return h_flex().id(`forge-disc-${o.folder}`).h(30).mx(8).px(8).gap(8).flex_none().items_center().rounded(7)
+    return h_flex().id(`fg-disc-${o.folder}`).h(30).mx(8).px(8).gap(8).flex_none().items_center().rounded(7)
       .hover((s) => s.bg(t.hover))
-      .child(h_flex().id(`forge-disc-open-${o.folder}`).flex_1().min_w(0).h_full().gap(8).items_center()
+      .child(h_flex().id(`fg-disc-open-${o.folder}`).flex_1().min_w(0).h_full().gap(8).items_center()
         .tooltip(`~/${o.folder}${o.why ? " · " + o.why : ""} · clic : ouvrir un space dessus`)
         .on_click((_e, cx) => { run("space.new", { name: o.name, folder: path }); cx.notify(); })
         .child(div().text_size(12).text_color(t.accent).flex_none().child("+"))
         .child(div().text_size(12.5).font_medium().whitespace_nowrap().overflow_hidden().child(o.name))
         .child(div().flex_1().min_w(0).text_size(10.5).text_color(t.dim).whitespace_nowrap().overflow_hidden().child(o.why)))
-      .child(div().id(`forge-disc-hide-${o.folder}`).px(4).flex_none().text_size(13).text_color(t.dim)
+      .child(div().id(`fg-disc-hide-${o.folder}`).px(4).flex_none().text_size(13).text_color(t.dim)
         .hover((s) => s.text_color(t.foreground))
         .tooltip("Ne plus proposer ce dossier")
         .on_click((_e, cx) => this.hide(cx, o))
@@ -149,7 +149,7 @@ export default class ForgeAutodiscovery extends View {
     const hidden = (this.found ?? []).filter((o) => this.ignored.includes(o.folder)).length;
     const src = this.by === "simple" ? "sans agent" : this.by ? `par ${this.by}` : "";
     return v_flex().size_full().bg(t.chrome).text_color(t.foreground)
-      .child(h_flex().id("forge-disc-head").h(34).px(16).gap(8).flex_none().items_center()
+      .child(h_flex().id("fg-disc-head").h(34).px(16).gap(8).flex_none().items_center()
         .tooltip("Clic : relancer la détection (seuls des noms de dossiers partent, vers le fournisseur de ton agent)")
         .on_click((_e, cx) => this.detect(cx))
         .child(div().text_size(12).text_color(t.muted).child("Projets détectés"))
@@ -160,11 +160,11 @@ export default class ForgeAutodiscovery extends View {
       .when(Boolean(this.error), (el) => el.child(div().mx(16).text_size(11).text_color(t.ansi1).child(this.error)))
       .when(this.busy && !this.found, (el) => el.child(div().px(16).text_size(11.5).text_color(t.dim).child("Recherche des projets de ce poste…")))
       .when(Boolean(this.found) && shown.length === 0 && !this.busy, (el) => el.child(div().px(16).text_size(11.5).text_color(t.dim).child("Rien à proposer.")))
-      .child(v_flex().id("forge-disc-list").flex_1().min_h(0).overflow_y_scrollbar().children(shown.map((o) => this.row(t, o))))
+      .child(v_flex().id("fg-disc-list").flex_1().min_h(0).overflow_y_scrollbar().children(shown.map((o) => this.row(t, o))))
       .when(Boolean(this.found), (el) => el.child(h_flex().flex_none().h(22).px(16).gap(6).items_center().text_size(10).font_family(MONO).text_color(t.dim)
         .child(div().child(src))
         .child(div().flex_1())
-        .when(hidden > 0, (el2) => el2.child(div().id("forge-disc-restore").hover((s) => s.text_color(t.foreground))
+        .when(hidden > 0, (el2) => el2.child(div().id("fg-disc-restore").hover((s) => s.text_color(t.foreground))
           .tooltip("Proposer à nouveau les dossiers retirés").on_click((_e, cx) => this.restore(cx)).child(`${hidden} retiré${hidden > 1 ? "s" : ""} · rétablir`)))));
   }
 }

@@ -1,7 +1,7 @@
 # Herdr — layout Forge
 
 Un layout Herdr neutre (accent émeraude, clair et sombre) pour travailler avec **l'agent de son choix**.
-Fork sans marque de `herdr-ps` : pas de connexion d'entreprise, pas d'agent imposé.
+Sans marque : pas de connexion d'entreprise, pas d'agent imposé.
 
 - À gauche, sous la liste des spaces, **Projets détectés** propose les dossiers du poste qui ressemblent à un
   projet et n'ont pas encore de space : un clic ouvre le space, « × » retire la proposition.
@@ -21,7 +21,7 @@ Fork sans marque de `herdr-ps` : pas de connexion d'entreprise, pas d'agent impo
 
 **Une seule question : quel agent utiliser.** Les agents déjà présents sur le poste sont proposés en premier
 (le premier est le choix par défaut) ; sinon **OpenCode** (open source, tous fournisseurs), puis **agy**
-(Antigravity, Google). Le choix est gardé dans `~/.config/herdr-forge/agent`.
+(Antigravity, Google). Le choix est gardé dans `~/.config/herdr-fg/agent`.
 
 1. **Agent** : la question.
 2. **Node.js** s'il manque (≥ 22, épinglé, somme vérifiée, dans `~/.local`, sans sudo).
@@ -33,22 +33,22 @@ Fork sans marque de `herdr-ps` : pas de connexion d'entreprise, pas d'agent impo
 5. **Layout** : thèmes, tuiles, l'agent dans le menu « + » de Herdr, puis Herdr s'ouvre.
 
 La connexion à l'agent se fait à sa première ouverture, chez son fournisseur.
-Journal : `~/Library/Logs/herdr-forge/install.log` (macOS), `~/.local/state/herdr-forge/install.log` (Linux).
+Journal : `~/Library/Logs/herdr-fg/install.log` (macOS), `~/.local/state/herdr-fg/install.log` (Linux).
 
 ## Ce que font les tuiles sur la machine
 
-- `forge-autodiscovery` cherche sous le dossier personnel (4 niveaux, hors Documents, Bureau, Téléchargements et
+- `fg-autodiscovery` cherche sous le dossier personnel (4 niveaux, hors Documents, Bureau, Téléchargements et
   dossiers cachés) les dépôts git et les dossiers avec `transcripts/` ou `notes/`, puis demande à l'agent choisi
   (à défaut, le premier présent) de les regrouper en projets, sans outil. Seuls des chemins de dossiers partent,
   vers le fournisseur de cet agent. Sans agent, regroupement simple par dossier parent.
-- `forge-greenai` lance `probe.mjs` (Node, lecture seule) toutes les 10 min : tokens de `~/.claude/projects`,
+- `fg-greenai` lance `probe.mjs` (Node, lecture seule) toutes les 10 min : tokens de `~/.claude/projects`,
   `~/.codex/sessions` et `opencode stats`. agy et Gemini CLI ne laissent pas de relevé local : signalés, non
   comptés. **Estimation**, coefficients par millier de tokens surchargeables dans les props du bloc :
   `{ "wh_out": 1.0, "wh_in": 0.1, "wh_cache": 0.005, "g_per_kwh": 350 }`.
-- `forge-ctxq` lance `ctxq status`, et `ctxq sync` quand le dossier change (au plus une fois par minute).
+- `fg-ctxq` lance `ctxq status`, et `ctxq sync` quand le dossier change (au plus une fois par minute).
   Sur clic : `ctxq setup` (écrit `.mcp.json` et `AGENTS.md` dans le dossier).
 - `lmstfy` : voir son README (`vendor/lmstfy` dans le paquet).
 
 ## Publier
 
-    ./build.sh      # dist/herdr-forge.tar.gz (lmstfy de ../lmstfy embarqué) + dist/install.sh + dist/version
+    ./build.sh      # dist/herdr-fg.tar.gz (lmstfy de ../lmstfy embarqué) + dist/install.sh + dist/version

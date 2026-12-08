@@ -245,10 +245,10 @@
               "min": 90
             },
             {
-              "id": "forge-autodiscovery",
+              "id": "fg-autodiscovery",
               "type": "block",
               "content": {
-                "mod": "forge-autodiscovery"
+                "mod": "fg-autodiscovery"
               },
               "size": {
                 "px": 190
@@ -442,7 +442,7 @@
       "resizable": false
     },
     {
-      "id": "forge-side",
+      "id": "fg-side",
       "type": "column",
       "children": [
         {
@@ -458,23 +458,23 @@
           "window_drag": true
         },
         {
-          "id": "forge-greenai",
+          "id": "fg-greenai",
           "type": "block",
           "size": {
             "px": 180
           },
           "content": {
-            "mod": "forge-greenai"
+            "mod": "fg-greenai"
           }
         },
         {
-          "id": "forge-ctxq",
+          "id": "fg-ctxq",
           "type": "block",
           "size": {
             "px": 170
           },
           "content": {
-            "mod": "forge-ctxq"
+            "mod": "fg-ctxq"
           }
         }
       ],
@@ -491,7 +491,7 @@
   ],
   "title": "Forge",
   "background": "chrome",
-  "theme": "forge-dark",
+  "theme": "fg-dark",
   "ui_font": "Roboto",
   "terminal_padding": [
     6,

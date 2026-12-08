@@ -1,7 +1,7 @@
 #!/bin/sh
 # Style du terminal : oh-my-zsh + powerlevel10k, avec la configuration de l'équipe (shell/p10k.zsh).
 # Ne s'applique que si le terminal n'est pas déjà personnalisé ; sinon on ne touche à rien.
-# L'ancien ~/.zshrc est gardé en ~/.zshrc.avant-herdr-forge et son contenu reste en place, sous notre bloc.
+# L'ancien ~/.zshrc est gardé en ~/.zshrc.avant-herdr-fg et son contenu reste en place, sous notre bloc.
 # Archives GitHub plutôt que git clone : pas besoin des outils de développement Apple (ni de leur fenêtre).
 set -eu
 SRC=$(cd "$(dirname "$0")" && pwd)
@@ -31,19 +31,19 @@ if ! run "oh-my-zsh, powerlevel10k et deux plugins" build "$t"; then rm -rf "${t
 mv "$t/omz" "$Z"; rm -rf "${t:?}"
 cp "$SRC/shell/p10k.zsh" "$HOME/.p10k.zsh"
 
-[ -f "$RC" ] && cp "$RC" "$RC.avant-herdr-forge"
+[ -f "$RC" ] && cp "$RC" "$RC.avant-herdr-fg"
 tmp=$(mktemp)
 cat > "$tmp" <<'RC'
-# >>> herdr-forge : style du terminal (oh-my-zsh + powerlevel10k). Retirer ce bloc suffit à revenir en arrière.
+# >>> herdr-fg : style du terminal (oh-my-zsh + powerlevel10k). Retirer ce bloc suffit à revenir en arrière.
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="powerlevel10k/powerlevel10k"
 zstyle ':omz:update' mode disabled   # installé sans git : ses mises à jour ne passeraient pas
 plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
 source "$ZSH/oh-my-zsh.sh"
 [[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
-# <<< herdr-forge
+# <<< herdr-fg
 
 RC
 [ -f "$RC" ] && cat "$RC" >> "$tmp"
 mv "$tmp" "$RC"
-ok "style appliqué aux nouveaux terminaux$( [ -f "$RC.avant-herdr-forge" ] && echo " (ancien ~/.zshrc gardé en ~/.zshrc.avant-herdr-forge)")"
+ok "style appliqué aux nouveaux terminaux$( [ -f "$RC.avant-herdr-fg" ] && echo " (ancien ~/.zshrc gardé en ~/.zshrc.avant-herdr-fg)")"

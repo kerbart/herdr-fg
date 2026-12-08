@@ -25,7 +25,7 @@ function ago(iso) {
 const AUTO = 60000; // délai minimal entre deux synchronisations automatiques
 const base = (p) => (p ?? "").replace(/\/+$/, "").split("/").pop() || "/";
 
-export default class ForgeCtxq extends View {
+export default class FgCtxq extends View {
   init(_props, cx) {
     this.s = null;       // { installed, version, bin, root, isHome, index, note }
     this.key = null;
@@ -215,12 +215,12 @@ export default class ForgeCtxq extends View {
     const t = theme();
     const s = this.s;
     return v_flex().size_full().bg(t.chrome).text_color(t.foreground)
-      .child(h_flex().id("forge-ctxq-head").h(38).px(14).gap(8).flex_none().items_center()
+      .child(h_flex().id("fg-ctxq-head").h(38).px(14).gap(8).flex_none().items_center()
         .on_click((_e, cx) => this.refresh(cx))
         .child(div().text_size(10.5).font_family(MONO).font_semibold().text_color(t.accent).child("CTXQ"))
         .when(Boolean(s?.version), (el) => el.child(div().text_size(10.5).font_family(MONO).text_color(t.dim).child(`v${s.version}`)))
         .child(div().flex_1())
         .when(Boolean(this.busy), (el) => el.child(h_flex().gap(6).text_size(10.5).font_family(MONO).text_color(t.dim).child(this.busy).child(div().frames(SPIN, 90)))))
-      .child(v_flex().id("forge-ctxq-body").flex_1().min_h(0).px(14).pb(12).gap(9).overflow_y_scrollbar().children(this.body(t)));
+      .child(v_flex().id("fg-ctxq-body").flex_1().min_h(0).px(14).pb(12).gap(9).overflow_y_scrollbar().children(this.body(t)));
   }
 }

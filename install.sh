@@ -11,7 +11,7 @@ set -eu
 SRC=$(cd "$(dirname "$0")" && pwd)
 . "$SRC/ui.sh"
 DST=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
-CONF="${XDG_CONFIG_HOME:-$HOME/.config}/herdr-forge"
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/herdr-fg"
 BIN="$HOME/.local/bin"
 NODE_VERSION=v24.23.0           # épinglé : vérifié par sa somme SHA-256
 FORCE=""; AGENTS=1; SHELLSTYLE=1; FAILED=""; AGENT=""
@@ -39,7 +39,7 @@ agent_install() { case "$1" in
 KNOWN="opencode agy claude codex gemini"
 
 banner "$( [ -n "$AGENTS" ] && echo "Une seule question : quel agent utiliser. Le reste se fait seul." || echo "Layout seul, sans agents." )"
-log "herdr-forge $(cat "$SRC/VERSION" 2>/dev/null || echo dev) · $(uname -sm) · args: $*"
+log "herdr-fg $(cat "$SRC/VERSION" 2>/dev/null || echo dev) · $(uname -sm) · args: $*"
 
 # Proxy d'entreprise (Zscaler…) : curl prend déjà le trousseau macOS ; Node doit faire pareil.
 export NODE_USE_SYSTEM_CA=1 NO_PROXY="${NO_PROXY:+$NO_PROXY,}127.0.0.1,localhost"
@@ -47,7 +47,7 @@ export NODE_USE_SYSTEM_CA=1 NO_PROXY="${NO_PROXY:+$NO_PROXY,}127.0.0.1,localhost
 # ~/.local/bin dans le PATH de tous les terminaux (zsh, bash ; login ou non), une seule fois.
 for rc in "$HOME/.zprofile" "$HOME/.zshrc" "$HOME/.bash_profile"; do
   [ "$rc" = "$HOME/.bash_profile" ] && [ ! -f "$rc" ] && [ "${SHELL##*/}" != bash ] && continue
-  grep -q '# herdr-forge: PATH' "$rc" 2>/dev/null || printf '\nexport PATH="$HOME/.local/bin:$PATH"  # herdr-forge: PATH\n' >>"$rc"
+  grep -q '# herdr-fg: PATH' "$rc" 2>/dev/null || printf '\nexport PATH="$HOME/.local/bin:$PATH"  # herdr-fg: PATH\n' >>"$rc"
 done
 
 if [ -n "$AGENTS" ]; then
@@ -131,9 +131,9 @@ put() { # put <chemin relatif>
   if [ -e "$DST/$1" ] && [ -z "$FORCE" ]; then kept=$((kept + 1)); log "déjà là, laissé : $1"; return; fi
   mkdir -p "$(dirname "$DST/$1")"; rm -rf "${DST:?}/${1:?}"; cp -R "$SRC/$1" "$DST/$1"; n=$((n + 1)); log "installé : $1"
 }
-for f in themes/forge-dark.json themes/forge-light.json mods/forge-autodiscovery mods/forge-ctxq mods/forge-greenai layouts/forge.json; do put "$f"; done
+for f in themes/fg-dark.json themes/fg-light.json mods/fg-autodiscovery mods/fg-ctxq mods/fg-greenai layouts/fg.json; do put "$f"; done
 # Herdr jamais lancé : on lui indique le layout à afficher et que l'accueil (machines distantes…) est déjà vu.
-[ -e "$DST/shared.json" ] || printf '%s\n' '{"layout":"forge","workspace.panels":["files","changes"],"frame.welcomed":"finished"}' > "$DST/shared.json"
+[ -e "$DST/shared.json" ] || printf '%s\n' '{"layout":"fg","workspace.panels":["files","changes"],"frame.welcomed":"finished"}' > "$DST/shared.json"
 ok "thèmes clair et sombre, tuiles, layout ($n posés$( [ "$kept" -gt 0 ] && echo ", $kept déjà là : --force pour remplacer"))"
 [ -d "$DST/mods/lmstfy" ] || note "Tuile lmstfy absente (installée avec les agents) : la colonne de droite affichera un bloc vide."
 # L'agent dans le menu « + » de Herdr, par chemin absolu : une app ouverte depuis le Dock n'a pas ~/.local/bin.
@@ -155,9 +155,9 @@ title "6 · Herdr"
 APP=""
 for a in "$HOME/Applications/Herdr.app" "/Applications/Herdr.app"; do [ -d "$a" ] && { APP=$a; break; }; done
 if command -v herdr-app >/dev/null 2>&1 && herdr-app status >/dev/null 2>&1; then
-  for m in forge-autodiscovery forge-ctxq forge-greenai; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
+  for m in fg-autodiscovery fg-ctxq fg-greenai; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
   herdr-app do overlay.close --id frame-welcome >/dev/null 2>&1 || true
-  herdr-app do layout.switch '{"name":"forge"}' >/dev/null 2>&1 || true
+  herdr-app do layout.switch '{"name":"fg"}' >/dev/null 2>&1 || true
   ok "Herdr affiche le layout « Forge » (ctrl-shift-L pour en changer)"
 elif [ -n "$APP" ]; then
   open -g "$APP" && ok "Herdr s'ouvre en arrière-plan sur le layout « Forge »"
