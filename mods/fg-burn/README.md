@@ -2,11 +2,18 @@
 
 **Estimated energy, water and CO₂e of your coding agents, from local logs.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-burn/)
 
-Energy, water and CO₂e **estimated** for the agents on this machine, over 24 h or 7 days. Four views rotate every 8 s:
-energy per agent, water, CO₂e with its car-kilometre equivalent, and the split by token type. Click: measure again.
+Energy, water and CO₂e **estimated** for the agents on this machine, over 24 h or 7 days, read at a glance:
 
-**How**: `probe.mjs` (Node, read-only) reads local usage logs every 10 minutes: `~/.claude/projects/*/*.jsonl`
-(Claude Code), `~/.codex/sessions` (Codex), `opencode stats` (OpenCode). agy and Gemini CLI keep no local usage log:
+- **Three figures, always on screen**: ⚡ energy, 🌍 CO₂e, 💧 water. Small amounts stay readable (mg, ml, Wh with a
+  decimal) instead of showing 0.
+- **One concrete equivalent at a time**: a phone charge, a distance by petrol car, hours of a 10 W LED bulb. It changes
+  every 8 s; click it for the next one.
+- **Who burns what**: one bar shared by your harnesses, with a legend. Hover a figure or an agent for the token split
+  (generated, read, cached) and the coefficients.
+- **24 h · 7 d** switch in the header. Click **BURN** to measure again.
+
+**How**: `probe.mjs` (Node, read-only) reads local usage logs every 10 minutes, and as soon as an agent finishes a response: `~/.claude/projects/*/*.jsonl`
+(Claude Code), `~/.codex/sessions` (Codex), `opencode stats --json` (OpenCode 2; the text table of OpenCode 1). agy and Gemini CLI keep no local usage log:
 they are listed, not counted.
 
 **What leaves the machine**: nothing. No token or credential is read.

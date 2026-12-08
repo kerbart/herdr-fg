@@ -19,8 +19,11 @@ curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh
   - **lmstfy** — the tools the active repository uses (tickets, CI, docs…) and what is left to wire for the agent.
   - **Transcripts** — downloaded Teams `.vtt` files wait here; file them into a project, then let your agent write
     the minutes or the action list.
-  - **Burn** — estimated energy, water and CO₂e of your agents over 24 h or 7 days, in four rotating views.
+  - **Burn** — estimated energy, CO₂e and water of your agents over 24 h or 7 days, at a glance, with one concrete
+    equivalent at a time (phone charges, car kilometres, LED hours) and each agent's share.
   - **ctxq** — the [ctxq](https://ctxq.dev) index of the active project, kept in sync.
+  - Under the header, **one chip per tile** shows or hides it; the choice survives a restart. Transcripts is hidden
+    by default.
 
 Every tile also works **without Herdr**, next to any agent: see [the tiles](#the-tiles).
 

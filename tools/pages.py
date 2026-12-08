@@ -24,12 +24,11 @@ MODS = {
  "fg-burn": dict(name="Burn", accent="#FFA62B", readme="mods/fg-burn/README.md", src=GH + "mods/fg-burn",
    h1="See what your agents burn.", cmd=LAYOUT, alone="burn.mjs",
    chips=["Nothing leaves the machine", "Energy · water · CO₂e", "Claude Code · Codex · OpenCode"],
-   mock="""<div class="t-h">🔥 BURN <span>24 h · estimate</span></div>
-<div class="t-big">4.2 kWh <small>7.6 L · 1.5 kg CO₂e</small></div>
-<div class="t-bar"><span>Claude Code</span><i style="--w:78%"></i><em>3.3</em></div>
-<div class="t-bar"><span>Codex</span><i style="--w:15%"></i><em>0.6</em></div>
-<div class="t-bar"><span>OpenCode</span><i style="--w:7%"></i><em>0.3</em></div>
-<div class="t-dots"><b></b><i></i><i></i><i></i></div>"""),
+   mock="""<div class="t-h">🔥 BURN <span>7 d · estimate</span></div>
+<div class="t-kpis"><div><small>⚡ energy</small><b>4.2 kWh</b></div><div><small>🌍 CO₂e</small><b>1.5 kg</b></div><div><small>💧 water</small><b>7.6 L</b></div></div>
+<div class="t-row">📱 <span>like 280 phone charges</span><small class="t-dots"><b></b><i></i><i></i></small></div>
+<div class="t-split"><i style="--w:74%;background:var(--a)"></i><i style="--w:19%;background:#7FB4FF"></i><i style="--w:7%;background:#7BD88F"></i></div>
+<div class="t-leg"><span style="--c:var(--a)">Claude Code 3.1</span><span style="--c:#7FB4FF">Codex 0.8</span><span style="--c:#7BD88F">OpenCode 0.3 kWh</span></div>"""),
  "fg-transcripts": dict(name="Transcripts", accent="#A48BFF", readme="mods/fg-transcripts/README.md", src=GH + "mods/fg-transcripts",
    h1="From the meeting to the minutes.", cmd=LAYOUT, alone="transcripts.mjs",
    chips=["Filing stays on the machine", "Teams .vtt → markdown", "Minutes by your agent"],
@@ -108,6 +107,10 @@ h2{font-family:var(--head);font-weight:700;font-size:clamp(28px,3vw,46px);line-h
 .t-bar span{width:96px;color:#C9C9D0}.t-bar i{flex:1;height:8px;border-radius:4px;background:#26262A;position:relative;overflow:hidden}
 .t-bar i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--a);border-radius:4px}.t-bar em{font-style:normal;color:#9A9AA2;width:28px;text-align:right}
 .t-dots{display:flex;gap:6px}.t-dots *{width:22px;height:4px;border-radius:2px;background:#33333A}.t-dots b{background:var(--a)}
+.t-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.t-kpis div{background:#1A1A1E;border-radius:8px;padding:8px 10px;min-width:0}.t-kpis small{display:block;color:#77777F;font-size:11px;white-space:nowrap}.t-kpis b{display:block;font:700 19px var(--head);color:#fff;white-space:nowrap}
+.t-split{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#26262A}.t-split i{display:block;width:var(--w)}
+.t-leg{display:flex;flex-wrap:wrap;gap:4px 14px;color:#C9C9D0;font-size:11.5px}.t-leg span::before{content:"●";color:var(--c);margin-right:5px}
+.t-row .t-dots *{width:14px}
 .t-btns{display:flex;gap:8px}.t-btns em{font-style:normal;border:1px solid #3A3A3C;border-radius:7px;padding:6px 10px;color:#E6E6EA}.t-btns em:first-child{background:var(--a);color:#111;border-color:transparent}
 .t-tool i{width:8px;height:8px;border-radius:50%}.t-tool i.ok{background:#7BD88F}.t-tool i.todo{background:#F2C55C}
 .t-ok{color:#7BD88F}.t-ok span{color:#77777F;margin-left:auto}.t-q{color:#fff;background:#1A1A1E;border-radius:6px;padding:7px 9px}
