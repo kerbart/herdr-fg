@@ -13,7 +13,7 @@ mkdir -p "$SITE"
 rsync -a --delete --exclude=/modules/ dist/ "$SITE/"
 python3 tools/pages.py dist "$SITE"
 echo "site : https://sdlc-forge.com/herdr/ ($V)"
-[ "${1:-}" = "--no-release" ] && exit 0
+[ "${1:-}" = "--no-release" ] && { echo "⚠ site sans release GitHub : les sommes ne sont plus comparables tant que ./publish.sh n'a pas été relancé." >&2; exit 0; }
 [ -z "$(git status --porcelain)" ] || { echo "Dépôt non commité : release sautée." >&2; exit 1; }
 git fetch -q origin && [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "HEAD ≠ origin/main : pousse d'abord." >&2; exit 1; }
 gh release create "v$V" --target main --title "herdr-fg $V" --notes "Sommes SHA-256 : SHA256SUMS (identique à https://sdlc-forge.com/herdr/SHA256SUMS). Vérifier une installation : herdr-fg-verify --online. Pages des tuiles : https://sdlc-forge.com/herdr/modules/" \
