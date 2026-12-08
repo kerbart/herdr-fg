@@ -33,7 +33,7 @@ agent_label() { case "$1" in
   *) return 1 ;; esac; }
 agent_name() { agent_label "$1" | sed 's/ —.*//'; }
 agent_install() { case "$1" in
-  opencode) curl -fsSL https://opencode.ai/install | bash ;;     # → ~/.opencode/bin
+  opencode) curl -fsSL https://opencode.ai/v2/install | bash ;;  # OpenCode 2 → ~/.opencode/bin (opencode.ai/install = OpenCode 1)
   agy) curl -fsSL https://antigravity.google/cli/install.sh | bash ;;
   claude) curl -fsSL https://claude.ai/install.sh | bash ;;
   codex) npm i -g --prefix "$HOME/.local" @openai/codex ;;
@@ -101,7 +101,12 @@ if [ -n "$AGENTS" ]; then
 
   # ── 3. Outils : l'agent, ctxq, lmstfy ────────────────────────────────────────────────────────────
   title "3 · Agent et outils"
-  if command -v "$AGENT" >/dev/null 2>&1; then skip "$AGENT déjà là"
+  # OpenCode 1 ne publie pas son état (OSC 7501) : absent du panneau Agents de Herdr. Il est remplacé par OpenCode 2
+  # (même dossier ~/.opencode/bin, mêmes sessions ; la config MCP v1 n'est pas lue par la v2, elle est reposée plus bas).
+  major() { "$1" --version 2>/dev/null | sed -n 's/^[^0-9]*\([0-9][0-9]*\)\..*/\1/p' | head -n 1; }
+  if [ "$AGENT" = opencode ] && command -v opencode >/dev/null 2>&1 && [ "$(major opencode)" = 1 ]; then
+    run "OpenCode 2 (remplace OpenCode 1)" agent_install opencode || fail "OpenCode 2"; hash -r 2>/dev/null || true
+  elif command -v "$AGENT" >/dev/null 2>&1; then skip "$AGENT déjà là"
   else run "$AGENT" agent_install "$AGENT" || fail "$AGENT"; hash -r 2>/dev/null || true; fi
   if command -v ctxq >/dev/null 2>&1; then skip "ctxq déjà là"
   else run "ctxq (index du projet pour l'agent)" sh -c 'curl -fsSL https://ctxq.dev/install.sh | sh' || fail "ctxq"; fi
@@ -113,7 +118,8 @@ if [ -n "$AGENTS" ]; then
   mcp_lmstfy() {
     lb=$(command -v lmstfy)
     case "$AGENT" in
-      opencode) "$lb" opencode-mcp lmstfy -- "$lb" mcp ;;
+      # OpenCode 2 garde sa config dans un service en arrière-plan : reload pour qu'il voie le MCP tout de suite.
+      opencode) "$lb" opencode-mcp lmstfy -- "$lb" mcp && { opencode reload || true; } ;;
       claude) claude mcp get lmstfy || claude mcp add --scope user lmstfy -- "$lb" mcp ;;
       codex) codex mcp add lmstfy -- "$lb" mcp ;;
       gemini) gemini mcp add -s user lmstfy "$lb" mcp ;;

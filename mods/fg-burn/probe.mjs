@@ -71,7 +71,17 @@ function opencode() {
   let any = false;
   for (const [k, days] of [["d1", 1], ["d7", 7]]) {
     try {
-      // `opencode stats` n'a pas de sortie JSON (1.19) : on lit le tableau « COST & TOKENS » (805.2K, 14.4M…).
+      // OpenCode 2 : `opencode stats --json` (tokens.input, output, reasoning, cache.read/write).
+      const j = JSON.parse(execFileSync("opencode", ["stats", "--days", String(days), "--json"], { timeout: 25000, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, NO_COLOR: "1" } }));
+      const tk = j?.tokens;
+      if (tk) {
+        a[k] = { in: (tk.input ?? 0) + (tk.cache?.write ?? 0), cache: tk.cache?.read ?? 0, out: (tk.output ?? 0) + (tk.reasoning ?? 0) };
+        any ||= a[k].in + a[k].out > 0;
+        continue;
+      }
+    } catch {}
+    try {
+      // OpenCode 1 (1.19) : pas de sortie JSON, on lit le tableau « COST & TOKENS » (805.2K, 14.4M…).
       const txt = execFileSync("opencode", ["stats", "--days", String(days)], { timeout: 25000, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, NO_COLOR: "1" } });
       const num = (label) => {
         const m = new RegExp(`${label}\\s+([\\d.]+)\\s*([KMB]?)\\s*│`).exec(txt);
