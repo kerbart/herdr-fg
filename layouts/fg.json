@@ -457,6 +457,40 @@
           "window_drag": true
         },
         {
+          "id": "fg-dock",
+          "type": "block",
+          "content": {
+            "mod": "fg-dock",
+            "props": {
+              "blocks": [
+                {
+                  "id": "fg-lmstfy",
+                  "label": "lmstfy",
+                  "tip": "la tuile lmstfy"
+                },
+                {
+                  "id": "fg-transcripts",
+                  "label": "vtt",
+                  "tip": "la tuile Transcriptions"
+                },
+                {
+                  "id": "fg-burn",
+                  "label": "burn",
+                  "tip": "la tuile Burn"
+                },
+                {
+                  "id": "fg-ctxq",
+                  "label": "ctxq",
+                  "tip": "la tuile ctxq"
+                }
+              ]
+            }
+          },
+          "size": {
+            "px": 34
+          }
+        },
+        {
           "id": "fg-lmstfy",
           "type": "block",
           "size": {
@@ -472,7 +506,7 @@
           "size": {
             "weight": 1
           },
-          "min": 150,
+          "min": 90,
           "content": {
             "mod": "fg-transcripts"
           }

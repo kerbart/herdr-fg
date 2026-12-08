@@ -15,7 +15,7 @@ t "node installed (pinned)" "node --version"
 t "ctxq installed" "ctxq --version"
 t "lmstfy installed" "lmstfy --version"
 t "agent recorded" "grep -qx opencode ~/.config/herdr-fg/agent"
-t "tiles in Herdr dir" "ls ~/.config/herdr-app/mods | tr '\n' ' ' | grep -q 'fg-autodiscovery fg-brand fg-burn fg-ctxq fg-lmstfy fg-transcripts'"
+t "tiles in Herdr dir" "ls ~/.config/herdr-app/mods | tr '\n' ' ' | grep -q 'fg-autodiscovery fg-brand fg-burn fg-ctxq fg-dock fg-lmstfy fg-transcripts'"
 t "herdr-fg-verify --online" "herdr-fg-verify --online"
 t "lmstfy MCP wired to opencode" "grep -rq lmstfy ~/.config/opencode/ 2>/dev/null"
 

@@ -137,7 +137,7 @@ put() { # put <chemin relatif>
   if [ -e "$DST/$1" ] && [ -z "$FORCE" ]; then kept=$((kept + 1)); log "déjà là, laissé : $1"; return; fi
   mkdir -p "$(dirname "$DST/$1")"; rm -rf "${DST:?}/${1:?}"; cp -R "$SRC/$1" "$DST/$1"; n=$((n + 1)); log "installé : $1"
 }
-for f in themes/fg-dark.json themes/fg-light.json mods/fg-brand mods/fg-autodiscovery mods/fg-ctxq mods/fg-burn mods/fg-transcripts mods/fg-lmstfy layouts/fg.json; do [ -e "$SRC/$f" ] && put "$f"; done
+for f in themes/fg-dark.json themes/fg-light.json mods/fg-brand mods/fg-autodiscovery mods/fg-ctxq mods/fg-burn mods/fg-transcripts mods/fg-lmstfy mods/fg-dock layouts/fg.json; do [ -e "$SRC/$f" ] && put "$f"; done
 # Herdr jamais lancé : on lui indique le layout à afficher et que l'accueil (machines distantes…) est déjà vu.
 [ -e "$DST/shared.json" ] || printf '%s\n' '{"layout":"fg","workspace.panels":["files","changes"],"frame.welcomed":"finished"}' > "$DST/shared.json"
 ok "thèmes clair et sombre, tuiles, layout ($n posés$( [ "$kept" -gt 0 ] && echo ", $kept déjà là : --force pour remplacer"))"
@@ -184,7 +184,7 @@ if [ -n "$HERDR" ] && command -v herdr-app >/dev/null 2>&1; then
     t=0; until herdr-app status >/dev/null 2>&1 || [ $t -ge 30 ]; do sleep 1; t=$((t + 1)); done
   fi
   if herdr-app status >/dev/null 2>&1; then
-    for m in fg-brand fg-autodiscovery fg-ctxq fg-burn fg-transcripts fg-lmstfy; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
+    for m in fg-brand fg-autodiscovery fg-ctxq fg-burn fg-transcripts fg-lmstfy fg-dock; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
     herdr-app do overlay.close --id frame-welcome >/dev/null 2>&1 || true
     herdr-app do layout.switch '{"name":"fg"}' >/dev/null 2>&1 || true
     ok "Herdr ouvert sur le layout « SDLC Forge » (ctrl-shift-L pour en changer)"
