@@ -7,7 +7,7 @@
 // Ordres de grandeur publics (Epoch AI, EcoLogits) : la génération coûte ~10× la lecture, le cache ~20× moins encore.
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { exec, appHome, theme, checking } from "herdr";
+import { exec, appHome, theme, checking, agents } from "herdr";
 
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const HEAD = "Lexend Deca";
@@ -33,7 +33,21 @@ export default class FgBurn extends View {
     if (checking()) return;
     this.refresh(cx);
     cx.timer.every(600000, (cx) => this.refresh(cx));
-    cx.timer.every(8000, (cx) => { this.view = (this.view + 1) % VIEWS.length; cx.notify(); });
+    this.was = new Map();   // adresse d'agent → dernier statut vu
+    cx.timer.every(8000, (cx) => { this.view = (this.view + 1) % VIEWS.length; this.watch(cx); cx.notify(); });
+  }
+
+  // Un agent qui finit de travailler (working → idle/done/blocked) vient d'écrire ses relevés : on relit tout de suite,
+  // sans attendre le rafraîchissement des 10 minutes (sinon la première session n'apparaît qu'au bout de 10 min).
+  watch(cx) {
+    let ended = false;
+    const now = new Map();
+    for (const a of agents()) {
+      now.set(a.address, a.status);
+      if (this.was.get(a.address) === "working" && a.status !== "working") ended = true;
+    }
+    this.was = now;
+    if (ended) this.refresh(cx);
   }
 
   refresh(cx) {

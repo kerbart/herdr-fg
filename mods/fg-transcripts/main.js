@@ -22,6 +22,11 @@ const DETECT = 'd="$1"; while [ -n "$d" ] && [ "$d" != "/" ] && [ "$d" != "$HOME
 const MKPROJ = 'set -e; p="$1/$2"; mkdir -p "$p/transcripts" "$p/notes"; printf "%s\\n" "$p"';
 const IMPORT = 'set -e; mkdir -p "$2/transcripts" "$2/notes"; t="$2/transcripts/$3"; n=1; while [ -e "$t.vtt" ] || [ -e "$t.md" ]; do n=$((n+1)); t="$2/transcripts/$3-$n"; done; mv "$1" "$t.vtt"; basename "$t"';
 
+// Dans un dépôt git ? On remonte jusqu'à un .git, sans lancer git : sur un Mac sans outils de développement,
+// /usr/bin/git ouvre la fenêtre d'installation des Command Line Tools.
+const INGIT = 'd="$1"; while [ -n "$d" ] && [ "$d" != "/" ]; do [ -e "$d/.git" ] && exit 0; d=$(dirname "$d"); done; exit 1';
+const inGit = async (dir) => { try { return (await sh(INGIT, [dir], 8000)).code === 0; } catch (_e) { return false; } };
+const WAITING = Symbol("autorisation macOS en attente");
 const PICK = `cat "\${XDG_CONFIG_HOME:-$HOME/.config}/herdr-fg/agent" 2>/dev/null; true`;
 const sh = (script, args, timeout = 15000) => exec("sh", ["-c", script, "sh", ...args], { timeout });
 const tilde = (p) => (p && p.startsWith("~") ? home() + p.slice(1) : p);
@@ -91,7 +96,7 @@ export default class FgTranscripts extends View {
     this.inbox = tilde(props()?.inbox) ?? `${home()}/Downloads`;
     this.root = tilde(props()?.projects) ?? `${home()}/projets`;
     try { this.last = localStorage.getItem("dest") || null; } catch (_e) { this.last = null; }
-    cx.timer.every(4000, (cx) => { if (window()?.visible !== false && this.where() !== this.cwd) this.refresh(cx); });
+    cx.timer.every(4000, (cx) => { if (window()?.visible !== false && (this.waiting || this.where() !== this.cwd)) this.refresh(cx); });
     cx.spawn(async (cx) => {
       for (;;) {
         try { await watchFolder(this.inbox); } catch (_e) { return; }   // dossier absent : relevé manuel
@@ -129,7 +134,17 @@ export default class FgTranscripts extends View {
     cx.notify();
     cx.spawn(async (cx) => {
       try {
-        const r = await sh(LIST, [this.inbox, ...this.dropped]);
+        // Première lecture de ~/Downloads : macOS la bloque tant que la personne n'a pas répondu à sa fenêtre
+        // d'autorisation. On l'explique et on réessaie (minuterie de 4 s) au lieu d'afficher le délai dépassé.
+        let r;
+        try { r = await sh(LIST, [this.inbox, ...this.dropped]); }
+        catch (e) {
+          if (!/longer than/.test(String(e?.message ?? e))) throw e;
+          this.waiting = true;
+          this.note = { ok: false, text: "macOS demande l'accès à Téléchargements : réponds à sa fenêtre, la liste suivra." };
+          throw WAITING;
+        }
+        if (this.waiting) { this.waiting = false; this.note = null; }
         const seen = new Set();
         this.files = r.stdout.split("\n").filter(Boolean).map((l) => {
           const [m, s, ...p] = l.split("\t");
@@ -144,13 +159,11 @@ export default class FgTranscripts extends View {
         const here = this.spaceFolder();
         // Un space ouvert sur un dépôt de code n'est pas un projet : on garde alors le dernier projet choisi.
         if (!this.detected && here && here !== home()) {
-          let git = false;
-          try { git = (await exec("git", ["-C", here, "rev-parse", "--is-inside-work-tree"], { timeout: 8000 })).code === 0; } catch (_e) { git = false; }
-          if (!git) this.detected = here;
+          if (!(await inGit(here))) this.detected = here;
         }
         if (this.detected !== before) this.picked = null;
         await this.checkDest();
-      } catch (e) { this.note = { ok: false, text: String(e?.message ?? e).slice(0, 160) }; }
+      } catch (e) { if (e !== WAITING) this.note = { ok: false, text: String(e?.message ?? e).slice(0, 160) }; }
       this.busy = null;
       cx.notify();
     });
@@ -161,7 +174,7 @@ export default class FgTranscripts extends View {
     const d = this.dest();
     this.inGit = false;
     if (!d) return;
-    try { this.inGit = (await exec("git", ["-C", d, "rev-parse", "--is-inside-work-tree"], { timeout: 8000 })).code === 0; } catch (_e) { this.inGit = false; }
+    this.inGit = await inGit(d);
   }
 
   choose(cx, folder) {

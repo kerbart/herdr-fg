@@ -469,11 +469,6 @@
                   "tip": "la tuile lmstfy"
                 },
                 {
-                  "id": "fg-transcripts",
-                  "label": "vtt",
-                  "tip": "la tuile Transcriptions"
-                },
-                {
                   "id": "fg-burn",
                   "label": "burn",
                   "tip": "la tuile Burn"
@@ -482,6 +477,11 @@
                   "id": "fg-ctxq",
                   "label": "ctxq",
                   "tip": "la tuile ctxq"
+                },
+                {
+                  "id": "fg-transcripts",
+                  "label": "vtt",
+                  "tip": "la tuile Transcriptions"
                 }
               ]
             }
@@ -494,22 +494,12 @@
           "id": "fg-lmstfy",
           "type": "block",
           "size": {
-            "px": 220
+            "weight": 1
           },
           "content": {
             "mod": "fg-lmstfy"
-          }
-        },
-        {
-          "id": "fg-transcripts",
-          "type": "block",
-          "size": {
-            "weight": 1
           },
-          "min": 90,
-          "content": {
-            "mod": "fg-transcripts"
-          }
+          "min": 150
         },
         {
           "id": "fg-burn",
@@ -530,6 +520,18 @@
           "content": {
             "mod": "fg-ctxq"
           }
+        },
+        {
+          "id": "fg-transcripts",
+          "type": "block",
+          "size": {
+            "weight": 1
+          },
+          "min": 90,
+          "content": {
+            "mod": "fg-transcripts"
+          },
+          "hidden": true
         }
       ],
       "size": {
