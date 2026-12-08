@@ -46,10 +46,12 @@ log "herdr-fg $(cat "$SRC/VERSION" 2>/dev/null || echo dev) · $(uname -sm) · a
 # Proxy d'entreprise (Zscaler…) : curl prend déjà le trousseau macOS ; Node doit faire pareil.
 export NODE_USE_SYSTEM_CA=1 NO_PROXY="${NO_PROXY:+$NO_PROXY,}127.0.0.1,localhost"
 
-# ~/.local/bin dans le PATH de tous les terminaux (zsh, bash ; login ou non), une seule fois.
+# ~/.local/bin (et ~/.opencode/bin) dans le PATH de tous les terminaux (zsh, bash ; login ou non), une seule fois.
 for rc in "$HOME/.zprofile" "$HOME/.zshrc" "$HOME/.bash_profile"; do
   [ "$rc" = "$HOME/.bash_profile" ] && [ ! -f "$rc" ] && [ "${SHELL##*/}" != bash ] && continue
-  grep -q '# herdr-fg: PATH' "$rc" 2>/dev/null || printf '\nexport PATH="$HOME/.local/bin:$PATH"  # herdr-fg: PATH\n' >>"$rc"
+  grep -q '# herdr-fg: PATH$' "$rc" 2>/dev/null || printf '\nexport PATH="$HOME/.local/bin:$PATH"  # herdr-fg: PATH\n' >>"$rc"
+  # opencode s'installe dans ~/.opencode/bin, mais son installeur n'écrit pas le PATH s'il y est déjà (on l'y met plus haut) : on le pose ici.
+  grep -q '# herdr-fg: PATH opencode' "$rc" 2>/dev/null || printf '[ -d "$HOME/.opencode/bin" ] && export PATH="$HOME/.opencode/bin:$PATH"  # herdr-fg: PATH opencode\n' >>"$rc"
 done
 
 if [ -n "$AGENTS" ]; then
@@ -64,7 +66,7 @@ if [ -n "$AGENTS" ]; then
     def=${menu%% *}
     if [ -t 0 ] || [ -r /dev/tty ]; then
       [ -n "$present" ] && note "Déjà sur ce poste : $present" || note "Aucun agent sur ce poste : OpenCode est proposé par défaut."
-      i=0; for a in $menu; do i=$((i + 1)); printf '    %s%d%s  %s%s\n' "$B" "$i" "$N" "$(agent_label "$a")" "$( case " $present " in *" $a "*) echo " ${D}(déjà là)${N}" ;; esac )"; done
+      i=0; for a in $menu; do i=$((i + 1)); printf '    %s%d%s  %s%s\n' "$B" "$i" "$N" "$(agent_label "$a")" "$( case " $present " in (*" $a "*) echo " ${D}(déjà là)${N}" ;; esac )"; done
       printf '  Lequel ? [1] '; read -r ans </dev/tty || ans=""
       i=0; for a in $menu; do i=$((i + 1)); [ "$ans" = "$i" ] || [ "$ans" = "$a" ] && AGENT=$a; done
       [ -n "$AGENT" ] || AGENT=$def
