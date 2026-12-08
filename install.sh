@@ -5,6 +5,7 @@
 #   ./install.sh --agent=<nom>    sans question : opencode, agy, claude, codex, gemini
 #   ./install.sh --no-agents      layout seul : ni agent, ni ctxq, ni lmstfy
 #   ./install.sh --no-shell       sans toucher au style du terminal
+#   ./install.sh --verify         vérifie les sommes SHA-256 du paquet et des fichiers posés (= herdr-fg-verify)
 # Une seule question : quel agent utiliser. Un agent déjà présent est proposé en premier ; sinon OpenCode.
 # Relançable : ne refait que ce qui manque.
 set -eu
@@ -16,6 +17,7 @@ BIN="$HOME/.local/bin"
 NODE_VERSION=v24.23.0           # épinglé : vérifié par sa somme SHA-256
 FORCE=""; AGENTS=1; SHELLSTYLE=1; FAILED=""; AGENT=""
 for a in "$@"; do case "$a" in
+  --verify) exec sh "$SRC/verify.sh" ;; --verify-online) exec sh "$SRC/verify.sh" --online ;;
   --force) FORCE=1 ;; --no-agents) AGENTS="" ;; --no-shell) SHELLSTYLE="" ;; --agent=*) AGENT=${a#--agent=} ;;
   *) echo "Option inconnue : $a" >&2; exit 2 ;; esac; done
 mkdir -p "$BIN"; PATH="$BIN:$HOME/.opencode/bin:$PATH"; export PATH
@@ -136,6 +138,9 @@ for f in themes/fg-dark.json themes/fg-light.json mods/fg-brand mods/fg-autodisc
 # Herdr jamais lancé : on lui indique le layout à afficher et que l'accueil (machines distantes…) est déjà vu.
 [ -e "$DST/shared.json" ] || printf '%s\n' '{"layout":"fg","workspace.panels":["files","changes"],"frame.welcomed":"finished"}' > "$DST/shared.json"
 ok "thèmes clair et sombre, tuiles, layout ($n posés$( [ "$kept" -gt 0 ] && echo ", $kept déjà là : --force pour remplacer"))"
+printf '#!/bin/sh\nexec sh "%s/verify.sh" "$@"\n' "$SRC" > "$BIN/herdr-fg-verify"; chmod +x "$BIN/herdr-fg-verify"
+if sh "$SRC/verify.sh" >>"$LOG" 2>&1; then ok "sommes SHA-256 vérifiées (herdr-fg-verify pour recommencer)"
+else warn "fichiers différents du paquet (détail : herdr-fg-verify ; --force pour les remplacer)"; fi
 [ -d "$DST/mods/fg-lmstfy" ] || note "Tuile lmstfy absente du paquet (lancer build.sh) : la colonne de droite affichera un bloc vide."
 # L'agent dans le menu « + » de Herdr, par chemin absolu : une app ouverte depuis le Dock n'a pas ~/.local/bin.
 if [ -n "$AGENTS" ] && command -v node >/dev/null 2>&1 && command -v "$AGENT" >/dev/null 2>&1; then

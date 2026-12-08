@@ -27,7 +27,7 @@ const SCAN = `cd "$HOME" || exit 1; now=$(date +%s)
 find . -maxdepth 4 \\( -name Library -o -name node_modules -o -name Applications -o -name Music -o -name Pictures -o -name Movies -o -name Public -o -name Documents -o -name Desktop -o -name Downloads -o -path './.*' \\) -prune -o -type d \\( -name .git -o -name transcripts -o -name notes \\) -print 2>/dev/null | while read -r m; do
   d=\${m%/*}; d=\${d#./}; [ -n "$d" ] && [ "$d" != "." ] || continue
   case "\${m##*/}" in .git) k=git ;; *) k=notes ;; esac
-  t=$(stat -f %m "$HOME/$d" 2>/dev/null || stat -c %Y "$HOME/$d"); printf '%s\\t%s\\t%s\\n' $(( (now - t) / 86400 )) "$k" "$d"
+  t=$(stat -c %Y "$HOME/$d" 2>/dev/null || stat -f %m "$HOME/$d"); printf '%s\\t%s\\t%s\\n' $(( (now - t) / 86400 )) "$k" "$d"
 done | sort -u -t "$(printf '\\t')" -k3,3 | sort -n | head -150`;
 const ASK = `Tu aides à ranger un poste de travail. Voici des dossiers trouvés sous le dossier personnel (jours depuis la dernière modification, genre : « git » = dépôt de code, « notes » = dossier avec transcripts/ ou notes/, chemin relatif).
 Regroupe-les en projets. Règle : un projet = un seul dossier racine. Plusieurs dépôts sous un même parent (par exemple un dossier client) forment UN projet dont le dossier est ce parent. Un dossier de rangement (projets, Developer, repos, Documents…) n'est jamais un projet : chacun de ses sous-dossiers en est un. Écarte les copies, tests, téléchargements et outils sans suite. Garde au plus ${MAX} projets, les plus récents d'abord.

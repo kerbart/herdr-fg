@@ -16,12 +16,13 @@ Sans marque : pas de connexion d'entreprise, pas d'agent imposé.
 
 ## Installer
 
-    curl -fsSL https://herdr.sdlc-forge.com/install.sh | sh     # (à publier)
+    curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh
     ./install.sh                  # depuis le paquet ; ne remplace aucun fichier déjà présent
     ./install.sh --force          # met à jour, et repose la question de l'agent
     ./install.sh --agent=agy      # sans question : opencode, agy, claude, codex, gemini
     ./install.sh --no-agents      # layout seul
     ./install.sh --no-shell       # sans toucher au style du terminal
+    herdr-fg-verify               # vérifie les sommes SHA-256 (= ./install.sh --verify ; --online : compare au site)
 
 **Une seule question : quel agent utiliser.** Les agents déjà présents sur le poste sont proposés en premier
 (le premier est le choix par défaut) ; sinon **OpenCode** (open source, tous fournisseurs), puis **agy**
@@ -38,6 +39,36 @@ Sans marque : pas de connexion d'entreprise, pas d'agent imposé.
 
 La connexion à l'agent se fait à sa première ouverture, chez son fournisseur.
 Journal : `~/Library/Logs/herdr-fg/install.log` (macOS), `~/.local/state/herdr-fg/install.log` (Linux).
+
+## Vérifier l'installation (SHA-256)
+
+- **Le paquet téléchargé** : `install.sh` compare la somme de `herdr-fg.tar.gz` à celle de `SHA256SUMS` et s'arrête
+  si elles diffèrent. Pour ne pas dépendre du seul site, impose la somme relevée sur la
+  [release GitHub](https://github.com/kerbart/herdr-fg/releases) :
+  `HERDR_FG_SHA256=<somme> curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh`.
+- **Le script d'installation lui-même** : sa somme est aussi dans `SHA256SUMS`. Pour le contrôler avant de le lancer :
+  `curl -fsSLO https://sdlc-forge.com/herdr/install.sh && sha256sum install.sh` (macOS : `shasum -a 256`).
+- **Ce qui est posé** : le paquet contient `MANIFEST.sha256` (une ligne par fichier) et chaque tuile le sien.
+  `herdr-fg-verify` recalcule tout : paquet, tuiles et thèmes chez Herdr, layout, lmstfy. Code de sortie 1 au
+  moindre écart ; `--online` vérifie en plus que le MANIFEST local est celui publié pour cette version.
+  L'installation lance cette vérification à la fin.
+
+## Les tuiles, une par une
+
+Chaque tuile a sa page : ce qu'elle fait, ce qui part sur le réseau, l'installation **dans Herdr** (avec le layout,
+ou seule dans un layout existant) et **sans Herdr** (Claude Code, OpenCode, Codex, agy…), la vérification.
+Chaque archive `mods/<tuile>.tar.gz` est publiée à part, avec sa somme dans `SHA256SUMS`.
+
+| Tuile | Page | Sans Herdr |
+|---|---|---|
+| Projets détectés | [mods/fg-autodiscovery](mods/fg-autodiscovery/README.md) | `discover.sh` |
+| Burn | [mods/fg-burn](mods/fg-burn/README.md) | `burn.mjs` |
+| Transcriptions | [mods/fg-transcripts](mods/fg-transcripts/README.md) | `transcripts.mjs` |
+| ctxq | [mods/fg-ctxq](mods/fg-ctxq/README.md) | `ctxq` ([github.com/kerbart/ctxq](https://github.com/kerbart/ctxq)) |
+| lmstfy | [docs/fg-lmstfy.README.md](docs/fg-lmstfy.README.md) | `lmstfy` ([github.com/kerbart/lmstfy](https://github.com/kerbart/lmstfy)) |
+| En-tête SDLC Forge | [mods/fg-brand](mods/fg-brand/README.md) | — |
+
+En ligne : [sdlc-forge.com/herdr/modules](https://sdlc-forge.com/herdr/modules/).
 
 ## Ce que font les tuiles sur la machine
 
@@ -57,4 +88,5 @@ Journal : `~/Library/Logs/herdr-fg/install.log` (macOS), `~/.local/state/herdr-f
 
 ## Publier
 
-    ./build.sh      # dist/herdr-fg.tar.gz (lmstfy de ../lmstfy embarqué) + dist/install.sh + dist/version
+    ./build.sh          # dist/ : herdr-fg.tar.gz, mods/*.tar.gz, lmstfy.tar.gz, install.sh, version, MANIFEST.sha256, SHA256SUMS
+    ./publish.sh        # dist/ → sdlc-forge.com/herdr/ (+ pages des tuiles), puis release GitHub avec les mêmes fichiers
