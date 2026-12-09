@@ -5,6 +5,7 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { exec, theme, window, checking, run, focused, spaces, home, watchFolder } from "herdr";
+import { updateChip, commandVersion } from "./update-chip.js";
 
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const HEAD = "Lexend Deca";
@@ -35,7 +36,10 @@ export default class FgCtxq extends View {
     this.dirty = false;  // des fichiers ont changé depuis la dernière synchronisation
     this.synced = 0;
     this.watched = null;
+    // ctxq follows its own releases (semver): the chip compares the ctxq command, not this tile.
+    this.up = updateChip({ tool: "ctxq", installed: () => commandVersion("ctxq"), command: "sdlc-forge update ctxq" });
     if (checking()) return;
+    this.up.poll(cx);
     let ticks = 0;
     cx.timer.every(4000, (cx) => {
       if (window()?.visible === false) return;
@@ -219,6 +223,7 @@ export default class FgCtxq extends View {
         .on_click((_e, cx) => this.refresh(cx))
         .child(div().text_size(10.5).font_family(MONO).font_semibold().text_color(t.accent).child("CTXQ"))
         .when(Boolean(s?.version), (el) => el.child(div().text_size(10.5).font_family(MONO).text_color(t.dim).child(`v${s.version}`)))
+        .children(this.up.render(t))
         .child(div().flex_1())
         .when(Boolean(this.busy), (el) => el.child(h_flex().gap(6).text_size(10.5).font_family(MONO).text_color(t.dim).child(this.busy).child(div().frames(SPIN, 90)))))
       .child(v_flex().id("fg-ctxq-body").flex_1().min_h(0).px(14).pb(12).gap(9).overflow_y_scrollbar().children(this.body(t)));

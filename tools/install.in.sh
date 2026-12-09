@@ -155,9 +155,15 @@ if [ "$MODE" = uninstall ]; then
       rm -f "$SF_BIN/ctxq"; ui_ok "ctxq removed from $(short "$SF_BIN")"
       ui_note "Your indexes are kept (~/.ctxq, .ctxq/ in projects)" ;;
     lmstfy)
+      # MCP entries first, while the lmstfy command is still there (it edits OpenCode's JSON itself).
+      PATH="$SF_BIN:$HOME/.local/share/node/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
       command -v claude >/dev/null 2>&1 && { claude mcp remove --scope user lmstfy >/dev/null 2>&1 || true; }
       command -v codex >/dev/null 2>&1 && { codex mcp remove lmstfy >/dev/null 2>&1 || true; }
-      rm -rf "$HOME/.local/share/lmstfy" "$SF_BIN/lmstfy"; ui_ok "lmstfy removed (command, package, MCP entries of Claude Code and Codex)" ;;
+      command -v agy >/dev/null 2>&1 && { agy mcp remove lmstfy >/dev/null 2>&1 || true; }
+      command -v gemini >/dev/null 2>&1 && { gemini mcp remove --scope user lmstfy >/dev/null 2>&1 || true; }
+      if [ -x "$SF_BIN/lmstfy" ] && command -v node >/dev/null 2>&1; then "$SF_BIN/lmstfy" opencode-mcp lmstfy --remove >/dev/null 2>&1 || true
+      else oc="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json"; [ -f "$oc" ] && grep -q '"lmstfy"' "$oc" && ui_warn "remove the lmstfy entry from $(short "$oc") by hand"; fi
+      rm -rf "$HOME/.local/share/lmstfy" "$SF_BIN/lmstfy"; ui_ok "lmstfy removed (command, package, MCP entries of Claude Code, Codex, OpenCode, agy, Gemini CLI)" ;;
     *) [ -n "$CMD" ] && { rm -rf "${SF_LIB:?}/${MOD:?}" "${SF_BIN:?}/${CMD:?}"; ui_ok "$CMD removed"; } ;;
   esac
   # The tile goes only if this installer put it there (--herdr): the layout ships the same tiles.

@@ -5,7 +5,8 @@
 #   www/<tool>/install.sh + version — one installer per tool (herdr ctxq lmstfy autodiscovery burn transcripts brand),
 #   all generated from tools/install.in.sh, with lib/ui.sh, lib/tools.sh and the sdlc-forge command inlined.
 #   www/lmstfy/ — lmstfy.tar.gz + its own SHA256SUMS (assets of the kerbart/lmstfy release).
-# Shared helpers lib/ui.sh and lib/ui.mjs are copied into each package that uses them (no network dependency).
+# Shared helpers lib/ui.sh, lib/ui.mjs and lib/update-chip.js are copied into each package that uses them (no network
+# dependency). Tiles get their own version (tools/tile-versions, see below); the layout and www/herdr/version get the date.
 #   ./build.sh            then ./publish.sh
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd); LMSTFY=${LMSTFY_SRC:-$HERE/../lmstfy}
@@ -22,14 +23,32 @@ printf '%s\n' "$V" > "$tmp/herdr-fg/VERSION"
 # Shared helpers + version, into each package. lmstfy keeps a committed copy of ui.mjs: refreshed here, flagged if stale.
 cmp -s "$HERE/lib/ui.mjs" "$LMSTFY/lib/ui.mjs" || echo "! $LMSTFY/lib/ui.mjs differs from lib/ui.mjs: the package gets lib/ui.mjs; commit the copy in lmstfy" >&2
 cp "$HERE/lib/ui.mjs" "$tmp/herdr-fg/vendor/lmstfy/lib/ui.mjs"
+cmp -s "$HERE/lib/update-chip.js" "$LMSTFY/mod/lmstfy/update-chip.js" || echo "! $LMSTFY/mod/lmstfy/update-chip.js differs from lib/update-chip.js: commit the copy in lmstfy" >&2
+cp "$HERE/lib/update-chip.js" "$tmp/herdr-fg/vendor/lmstfy/mod/lmstfy/update-chip.js"
 cp "$HERE/lib/ui.sh" "$tmp/herdr-fg/mods/fg-autodiscovery/ui.sh"
 for m in fg-burn fg-transcripts; do cp "$HERE/lib/ui.mjs" "$tmp/herdr-fg/mods/$m/ui.mjs"; done
-for m in "$tmp/herdr-fg/mods"/*/; do printf '%s\n' "$V" > "$m/VERSION"; done
+for m in "$tmp/herdr-fg/mods"/*/; do [ "$(basename "$m")" = fg-dock ] || cp "$HERE/lib/update-chip.js" "$m/update-chip.js"; done
 LV=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$LMSTFY/package.json" | head -n 1)
 find "$tmp/herdr-fg" \( -name .DS_Store -o -name __pycache__ -o -name .git \) -prune -exec rm -rf {} +
-# SHA-256 sums: one per tile (mods/<tile>/MANIFEST.sha256, checkable once installed), one for the whole package.
 sums() { find . -type f ! -name MANIFEST.sha256 | LC_ALL=C sort | sed 's|^\./||' | while IFS= read -r f; do printf '%s  %s\n' "$(sha "$f")" "$f"; done; }
 sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+# Each tile has its own version, which changes only when the tile's files change (shared helpers included), so a
+# release does not flag every tile as updatable. tools/tile-versions (committed) keeps « tile version content-hash »:
+# same content as recorded → same version; different → this build's date. The layout itself keeps $V.
+TV="$HERE/tools/tile-versions"
+tilehash() { ( cd "$1" && find . -type f ! -name VERSION ! -name MANIFEST.sha256 ! -name gpui-kit.d.ts | LC_ALL=C sort |
+  while IFS= read -r f; do printf '%s  %s\n' "$(sha "$f")" "$f"; done ) > "$tmp/tilehash"; sha "$tmp/tilehash"; }
+printf '# tile  version  content-sha256 — written by build.sh (per-tile versions), commit it with the tiles\n' > "$tmp/tile-versions"
+for m in "$tmp/herdr-fg/mods"/*/; do
+  n=$(basename "$m"); h=$(tilehash "$m")
+  tv=$(awk -v n="$n" -v h="$h" '$1 == n && $3 == h { print $2; exit }' "$TV" 2>/dev/null || true)
+  printf '%s  %s  %s\n' "$n" "${tv:-$V}" "$h" >> "$tmp/tile-versions"
+  printf '%s\n' "${tv:-$V}" > "$m/VERSION"
+done
+cmp -s "$tmp/tile-versions" "$TV" || cp "$tmp/tile-versions" "$TV"
+tile_version() { awk -v n="$1" '$1 == n { print $2; exit }' "$TV"; }
+sf_mod() { case "$1" in autodiscovery) echo fg-autodiscovery ;; *) echo "fg-$1" ;; esac; }   # burn → fg-burn, brand → fg-brand
+# SHA-256 sums: one per tile (mods/<tile>/MANIFEST.sha256, checkable once installed), one for the whole package.
 for m in "$tmp/herdr-fg/mods"/*/; do ( cd "$m" && sums > MANIFEST.sha256 ); done
 ( cd "$tmp/herdr-fg" && sums > MANIFEST.sha256 )
 rm -rf "$HERE/dist"; mkdir -p "$HERE/dist/mods"
@@ -52,7 +71,10 @@ for t in herdr ctxq lmstfy autodiscovery burn transcripts brand; do
   mkdir -p "$HERE/dist/www/$t"
   SFCMD="$tmp/sdlc-forge" inline "$HERE/tools/install.in.sh" "$t" > "$HERE/dist/www/$t/install.sh"
   sh -n "$HERE/dist/www/$t/install.sh"
-  case "$t" in ctxq) ;; lmstfy) printf '%s\n' "$LV" > "$HERE/dist/www/$t/version" ;; *) printf '%s\n' "$V" > "$HERE/dist/www/$t/version" ;; esac
+  case "$t" in                                    # ctxq: written by publish.sh from its own release
+    ctxq) ;; lmstfy) printf '%s\n' "$LV" > "$HERE/dist/www/$t/version" ;; herdr) printf '%s\n' "$V" > "$HERE/dist/www/$t/version" ;;
+    *) tile_version "$(sf_mod "$t")" > "$HERE/dist/www/$t/version" ;;   # a tile: its own version
+  esac
 done
 cp "$tmp/sdlc-forge" "$HERE/dist/www/sdlc-forge.sh"                           # for reading; installed by every installer
 cp "$HERE/dist/lmstfy.tar.gz" "$HERE/dist/www/lmstfy/lmstfy.tar.gz"

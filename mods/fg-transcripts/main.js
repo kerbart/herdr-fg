@@ -6,6 +6,7 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { exec, theme, window, checking, run, focused, spaces, home, props, knownAgents, pickFolder, readTextFile, writeTextFile, watchFolder } from "herdr";
+import { updateChip, tileVersion, tileCommand } from "./update-chip.js";
 
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const HEAD = "Lexend Deca";
@@ -92,7 +93,9 @@ export default class FgTranscripts extends View {
     this.note = null;       // { ok, text }
     this.agent = null;
     this.cwd = null;
+    this.up = updateChip({ tool: "transcripts", installed: () => tileVersion("fg-transcripts"), command: () => tileCommand("transcripts", "fg-transcripts update") });
     if (checking()) return;
+    this.up.poll(cx);
     this.inbox = tilde(props()?.inbox) ?? `${home()}/Downloads`;
     this.root = tilde(props()?.projects) ?? `${home()}/projets`;
     try { this.last = localStorage.getItem("dest") || null; } catch (_e) { this.last = null; }
@@ -318,6 +321,7 @@ export default class FgTranscripts extends View {
         .on_click((_e, cx) => this.refresh(cx))
         .child(div().text_size(10.5).font_family(MONO).font_semibold().text_color(t.accent).child("TRANSCRIPTIONS"))
         .when(this.files.length > 0, (el) => el.child(div().text_size(10.5).font_family(MONO).text_color(t.dim).child(`${this.files.length} en attente`)))
+        .children(this.up.render(t))
         .child(div().flex_1())
         .when(Boolean(this.busy), (el) => el.child(h_flex().gap(6).text_size(10.5).font_family(MONO).text_color(t.dim).child(this.busy).child(div().frames(SPIN, 90)))))
       .child(v_flex().id("fg-tr-body").flex_1().min_h(0).px(14).pb(12).gap(8).overflow_y_scrollbar()

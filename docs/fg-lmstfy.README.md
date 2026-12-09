@@ -18,31 +18,33 @@ The full install sets the tile up, already placed, with the other tiles and the 
 
 ```sh
 curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh
-herdr-fg-verify          # SHA-256 of the package and of every installed file
 ```
 
 ## In Herdr, the tile alone
 
-To add it to a Herdr layout of your own:
+lmstfy and its tile, for a Herdr layout of your own:
 
 ```sh
-curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- lmstfy --herdr
+curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh -s -- --herdr
 ```
 
-It downloads the tile, checks its SHA-256 and every file against its manifest, and puts it in
-`~/.config/herdr-app/mods/fg-lmstfy`. Then add this block to the right column of your layout
+The tile goes to `~/.config/herdr-app/mods/fg-lmstfy`. Add this block to the right column of your layout
 (`~/.config/herdr-app/layouts/<layout>.json`) and reload it with ctrl-shift-L:
 
 ```json
 { "id": "fg-lmstfy", "type": "block", "size": { "px": 260 }, "content": { "mod": "fg-lmstfy" } }
 ```
 
+**Prepare** opens a tab where an agent writes the recipe (nothing is installed); **Wire** runs `lmstfy apply` in a tab:
+each step says what will happen and what you will have to do, asks first, then checks it worked. An orange « update »
+chip appears in the header when a newer lmstfy is out.
+
 ## Without Herdr (Claude Code, OpenCode, Codex…)
 
 lmstfy is first a CLI and an MCP server:
 
 ```sh
-curl -fsSL https://sdlc-forge.com/herdr/lmstfy.sh | sh -s -- --no-mod   # CLI + MCP in the agents found; SHA-256 checked
+curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh   # CLI + MCP in the agents found
 
 cd ~/projects/acme
 lmstfy                                   # what the repository uses and what is wired
@@ -52,25 +54,10 @@ lmstfy apply                             # wires it, step by step
 
 Without MCP: `--no-mcp`, then paste `lmstfy prompt` into any agent. Full docs: [kerbart/lmstfy](https://github.com/kerbart/lmstfy).
 
-## Verify
+## Update, uninstall
 
-`tile.sh` and the full installer check the SHA-256 for you and stop on any mismatch. The checksums are published
-twice — in [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS) on this site and on every
-[GitHub release](https://github.com/kerbart/herdr-fg/releases) — so you can compare the two.
-
-<details><summary>Check by hand</summary>
-
-```sh
-curl -fsSLO https://sdlc-forge.com/herdr/mods/fg-lmstfy.tar.gz
-curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS | grep ' mods/fg-lmstfy.tar.gz$' | sed 's| mods/| |' | sha256sum -c -   # macOS: shasum -a 256 -c -
-```
-
-<p>Once installed, each tile also carries a <code>MANIFEST.sha256</code>: <code>herdr-fg-verify</code> checks them all.</p>
-</details>
-
-## Uninstall
-
-`curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- lmstfy --uninstall`, then remove the `fg-lmstfy` block from your layout. For lmstfy itself: `rm ~/.local/bin/lmstfy` and remove the `lmstfy` MCP server from your agents.
+`lmstfy update` (or `sdlc-forge update`). To remove lmstfy, its tile and its MCP entries in your agents:
+`curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh -s -- --uninstall`, then drop the `fg-lmstfy` block from your layout.
 
 ## Part of SDLC Forge
 

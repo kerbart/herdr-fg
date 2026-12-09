@@ -8,6 +8,7 @@
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { exec, appHome, theme, checking, agents } from "herdr";
+import { updateChip, tileVersion, tileCommand } from "./update-chip.js";
 
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const HEAD = "Lexend Deca";
@@ -35,7 +36,9 @@ export default class FgBurn extends View {
     this.week = true;
     this.busy = false;
     this.error = null;
+    this.up = updateChip({ tool: "burn", installed: () => tileVersion("fg-burn"), command: () => tileCommand("burn", "fg-burn update") });
     if (checking()) return;
+    this.up.poll(cx);
     this.refresh(cx);
     cx.timer.every(600000, (cx) => this.refresh(cx));
     this.was = new Map();   // adresse d'agent → dernier statut vu
@@ -140,6 +143,7 @@ export default class FgBurn extends View {
         .child(div().id("burn-title").text_size(10.5).font_family(MONO).font_semibold().text_color(t.accent)
           .tooltip("Énergie, CO₂e et eau estimés de tes agents (pas une mesure). Clic : relever maintenant.")
           .on_click((_e, cx) => this.refresh(cx)).child("BURN"))
+        .children(this.up.render(t))
         .child(div().flex_1())
         .when(this.busy, (el) => el.child(div().text_size(10.5).font_family(MONO).text_color(t.dim).child(div().frames(SPIN, 90))))
         .child(h_flex().gap(2).child(seg("burn-24h", "24 h", !this.week, false)).child(seg("burn-7j", "7 j", this.week, true))))

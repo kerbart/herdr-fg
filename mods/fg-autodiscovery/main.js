@@ -9,6 +9,7 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { exec, appHome, home, theme, checking, run, spaces, readTextFile, writeTextFile } from "herdr";
+import { updateChip, tileVersion, tileCommand } from "./update-chip.js";
 
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const MONO = "Roboto Mono";
@@ -65,7 +66,9 @@ export default class FgAutodiscovery extends View {
     this.by = null;      // nom de l'agent, ou "simple"
     this.busy = false;
     this.error = null;
+    this.up = updateChip({ tool: "autodiscovery", installed: () => tileVersion("fg-autodiscovery"), command: () => tileCommand("autodiscovery", "fg-discover update") });
     if (checking()) return;
+    this.up.poll(cx);
     cx.spawn(async (cx) => {
       try {
         const j = JSON.parse(await readTextFile(this.file));
@@ -155,6 +158,7 @@ export default class FgAutodiscovery extends View {
         .on_click((_e, cx) => this.detect(cx))
         .child(div().text_size(12).text_color(t.muted).child("Detected projects"))
         .when(Boolean(this.found), (el) => el.child(div().text_size(11).text_color(t.dim).child(String(shown.length))))
+        .children(this.up.render(t))
         .child(div().flex_1())
         .when(this.busy, (el) => el.child(div().text_size(11).text_color(t.dim).frames(SPIN, 90)))
         .when(!this.busy, (el) => el.child(div().text_size(12).text_color(t.dim).child("↻"))))

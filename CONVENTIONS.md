@@ -1,8 +1,8 @@
 # SDLC Forge — CLI and installer conventions
 
 Every SDLC Forge tool (herdr-fg, ctxq, lmstfy, fg-discover, fg-burn, fg-transcripts) should feel like the same
-product. Reference implementation: `mods/fg-autodiscovery/discover.sh`. Shared helpers: `lib/ui.sh` (POSIX sh)
-and `lib/ui.mjs` (Node ≥ 22, no dependencies), copied into each package by `build.sh` — never fetched at run time.
+product. Reference implementation: `mods/fg-autodiscovery/discover.sh`. Shared helpers: `lib/ui.sh` (POSIX sh),
+`lib/ui.mjs` (Node ≥ 22, no dependencies) and `lib/update-chip.js` (Herdr tiles), copied into each package by `build.sh` — never fetched at run time.
 
 ## Command-line tools
 
@@ -61,7 +61,13 @@ Tools: `herdr` (the layout), `ctxq`, `lmstfy`, `autodiscovery`, `burn`, `transcr
 - `sdlc-forge status`: installed vs latest for every tool (table, or `--json`).
   `sdlc-forge update [tool…] [--force]`: updates everything installed (or the tools named).
 - Version comparison: numeric fields left to right (`3.0.10 > 3.0.9`, `2026.12.09-1848 < 2026.12.10-0900`).
-  The tiles share the herdr-fg release version (date-based); lmstfy and ctxq have their own (semver).
+  The layout (`herdr`) takes the date of the build. Each tile has its **own** date-based version, which changes only
+  when the tile's files change (shared helpers included): `build.sh` keeps `tools/tile-versions` (tile, version,
+  content hash — commit it), so a release does not flag unchanged tiles. lmstfy and ctxq have their own (semver).
+- **In Herdr**: every tile shows a small orange « update » chip in its header when its version is behind
+  (`lib/update-chip.js`, same cache, same daily check); fg-brand shows the layout's. Click: a tab runs the update
+  (the tile's own command if installed on its own with `--herdr`, else `sdlc-forge update herdr`), and the chip goes
+  once the new version is in. fg-ctxq and fg-lmstfy compare the tool (`ctxq --version`, `lmstfy --version`).
 
 ## Helpers
 
@@ -76,6 +82,10 @@ Tools: `herdr` (the layout), `ctxq`, `lmstfy`, `autodiscovery`, `burn`, `transcr
 | `ui_vercmp a b` | `cmpVersion(a, b)` | 1 / 0 / -1 |
 | `ui_update_notice tool version cmd` | `updateNotice(tool, version, cmd)` | passive daily check |
 | `ui_self_update tool args…` | `selfUpdate(tool, args)` | `<command> update` |
+
+`lib/update-chip.js` (Herdr tiles, copied into each tile by `build.sh`): `updateChip({ tool, installed, command })`
+→ `up.poll(cx)` in `init`, `.children(up.render(t))` in the header; `tileVersion(mod)`, `commandVersion(cmd)`,
+`layoutVersion()`, `tileCommand(tool, standaloneCommand)`.
 
 ## Releasing
 
