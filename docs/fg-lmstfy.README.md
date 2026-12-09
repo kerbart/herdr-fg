@@ -1,6 +1,6 @@
 # fg-lmstfy — lmstfy
 
-**The tools your repository uses, and what is left to wire for the agent.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-lmstfy/)
+**The tools your repository uses, and what is left to wire for the agent.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-lmstfy/) · [lmstfy on sdlc-forge.com](https://sdlc-forge.com/lmstfy/)
 
 The tools the active repository uses (tickets, CI, docs, errors, designs…) and what is left to wire for the agent.
 This is the tile from [lmstfy](https://github.com/kerbart/lmstfy), added to the package at build time.

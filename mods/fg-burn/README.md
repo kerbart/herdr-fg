@@ -1,6 +1,6 @@
 # fg-burn — Burn
 
-**Estimated energy, water and CO₂e of your coding agents, from local logs.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-burn/)
+**Estimated energy, water and CO₂e of your coding agents, from local logs.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-burn/) · [burn on sdlc-forge.com](https://sdlc-forge.com/burn/)
 
 Energy, water and CO₂e **estimated** for the agents on this machine, over 24 h or 7 days, read at a glance:
 
@@ -32,7 +32,6 @@ The full install sets the tile up, already placed, with the other tiles and the 
 
 ```sh
 curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh
-herdr-fg-verify          # SHA-256 of the package and of every installed file
 ```
 
 ## In Herdr, the tile alone
@@ -40,10 +39,10 @@ herdr-fg-verify          # SHA-256 of the package and of every installed file
 To add it to a Herdr layout of your own:
 
 ```sh
-curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- burn --herdr
+curl -fsSL https://sdlc-forge.com/burn/install.sh | sh -s -- --herdr
 ```
 
-It downloads the tile, checks its SHA-256 and every file against its manifest, and puts it in
+It downloads the tile and puts it in
 `~/.config/herdr-app/mods/fg-burn`. Then add this block to the right column of your layout
 (`~/.config/herdr-app/layouts/<layout>.json`) and reload it with ctrl-shift-L:
 
@@ -54,7 +53,7 @@ It downloads the tile, checks its SHA-256 and every file against its manifest, a
 ## Without Herdr (Claude Code, OpenCode, Codex…)
 
 ```sh
-curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- burn     # installs the fg-burn command (needs Node.js ≥ 20)
+curl -fsSL https://sdlc-forge.com/burn/install.sh | sh        # installs the fg-burn command (needs Node.js ≥ 20)
 fg-burn                                    # today · --week for 7 days · --json for a script
 ```
 
@@ -73,25 +72,9 @@ Burn — aujourd'hui (estimation)
 
 In Claude Code, a `/burn` command: `~/.claude/commands/burn.md` containing `` !`fg-burn` `` and “Comment on this in two lines.”
 
-## Verify
-
-`tile.sh` and the full installer check the SHA-256 for you and stop on any mismatch. The checksums are published
-twice — in [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS) on this site and on every
-[GitHub release](https://github.com/kerbart/herdr-fg/releases) — so you can compare the two.
-
-<details><summary>Check by hand</summary>
-
-```sh
-curl -fsSLO https://sdlc-forge.com/herdr/mods/fg-burn.tar.gz
-curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS | grep ' mods/fg-burn.tar.gz$' | sed 's| mods/| |' | sha256sum -c -   # macOS: shasum -a 256 -c -
-```
-
-<p>Once installed, each tile also carries a <code>MANIFEST.sha256</code>: <code>herdr-fg-verify</code> checks them all.</p>
-</details>
-
 ## Uninstall
 
-`curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- burn --uninstall`, then remove the `fg-burn` block from your layout.
+`curl -fsSL https://sdlc-forge.com/burn/install.sh | sh -s -- --uninstall`, then remove the `fg-burn` block from your layout.
 
 ## Part of SDLC Forge
 

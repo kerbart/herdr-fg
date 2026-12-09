@@ -1,6 +1,6 @@
 # fg-transcripts — Transcripts
 
-**Files Teams transcripts into your projects; your agent writes the minutes.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-transcripts/)
+**Files Teams transcripts into your projects; your agent writes the minutes.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-transcripts/) · [transcripts on sdlc-forge.com](https://sdlc-forge.com/transcripts/)
 
 Downloaded Teams transcripts (`.vtt`) wait in the tile (`~/Downloads` by default, or dropped on it). “Classer” files
 the transcript into the project's `transcripts/`, with a markdown version (one speaker turn per paragraph) that ctxq
@@ -18,7 +18,6 @@ The full install sets the tile up, already placed, with the other tiles and the 
 
 ```sh
 curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh
-herdr-fg-verify          # SHA-256 of the package and of every installed file
 ```
 
 ## In Herdr, the tile alone
@@ -26,10 +25,10 @@ herdr-fg-verify          # SHA-256 of the package and of every installed file
 To add it to a Herdr layout of your own:
 
 ```sh
-curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- transcripts --herdr
+curl -fsSL https://sdlc-forge.com/transcripts/install.sh | sh -s -- --herdr
 ```
 
-It downloads the tile, checks its SHA-256 and every file against its manifest, and puts it in
+It downloads the tile and puts it in
 `~/.config/herdr-app/mods/fg-transcripts`. Then add this block to the right column of your layout
 (`~/.config/herdr-app/layouts/<layout>.json`) and reload it with ctrl-shift-L:
 
@@ -40,7 +39,7 @@ It downloads the tile, checks its SHA-256 and every file against its manifest, a
 ## Without Herdr (Claude Code, OpenCode, Codex, agy, Gemini CLI)
 
 ```sh
-curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- transcripts   # installs fg-transcripts (Node.js ≥ 20)
+curl -fsSL https://sdlc-forge.com/transcripts/install.sh | sh      # installs fg-transcripts (Node.js ≥ 20)
 fg-transcripts import ~/Downloads/Weekly\ sync.vtt ~/projects/acme   # → 2026-12-08-weekly-sync
 cd ~/projects/acme && opencode run "$(fg-transcripts prompt resume 2026-12-08-weekly-sync)"
 ```
@@ -49,25 +48,9 @@ The last line asks your agent for the minutes, written to `notes/<name>.md` (`ac
 action list). Same with `claude -p`, `codex exec` or `gemini -p`; with agy, paste the prompt into the session.
 `fg-transcripts list` shows the `.vtt` files waiting in `~/Downloads`. The instructions are in French.
 
-## Verify
-
-`tile.sh` and the full installer check the SHA-256 for you and stop on any mismatch. The checksums are published
-twice — in [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS) on this site and on every
-[GitHub release](https://github.com/kerbart/herdr-fg/releases) — so you can compare the two.
-
-<details><summary>Check by hand</summary>
-
-```sh
-curl -fsSLO https://sdlc-forge.com/herdr/mods/fg-transcripts.tar.gz
-curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS | grep ' mods/fg-transcripts.tar.gz$' | sed 's| mods/| |' | sha256sum -c -   # macOS: shasum -a 256 -c -
-```
-
-<p>Once installed, each tile also carries a <code>MANIFEST.sha256</code>: <code>herdr-fg-verify</code> checks them all.</p>
-</details>
-
 ## Uninstall
 
-`curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- transcripts --uninstall`, then remove the `fg-transcripts` block from your layout.
+`curl -fsSL https://sdlc-forge.com/transcripts/install.sh | sh -s -- --uninstall`, then remove the `fg-transcripts` block from your layout.
 
 ## Part of SDLC Forge
 

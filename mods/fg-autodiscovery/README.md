@@ -1,6 +1,6 @@
 # fg-autodiscovery — Projects detected
 
-**Finds the projects on your machine and opens them as Herdr spaces.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-autodiscovery/)
+**Finds the projects on your machine and opens them as Herdr spaces.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-autodiscovery/) · [autodiscovery on sdlc-forge.com](https://sdlc-forge.com/autodiscovery/)
 
 Under the list of spaces, the tile suggests the folders on your machine that look like a project and have no space
 yet. One click opens the space; “×” dismisses the suggestion.
@@ -17,7 +17,6 @@ The full install sets the tile up, already placed, with the other tiles and the 
 
 ```sh
 curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh
-herdr-fg-verify          # SHA-256 of the package and of every installed file
 ```
 
 ## In Herdr, the tile alone
@@ -25,10 +24,10 @@ herdr-fg-verify          # SHA-256 of the package and of every installed file
 To add it to a Herdr layout of your own:
 
 ```sh
-curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- autodiscovery --herdr
+curl -fsSL https://sdlc-forge.com/autodiscovery/install.sh | sh -s -- --herdr
 ```
 
-It downloads the tile, checks its SHA-256 and every file against its manifest, and puts it in
+It downloads the tile and puts it in
 `~/.config/herdr-app/mods/fg-autodiscovery`. Then add this block to the left column (under the spaces) of your layout
 (`~/.config/herdr-app/layouts/<layout>.json`) and reload it with ctrl-shift-L:
 
@@ -39,7 +38,7 @@ It downloads the tile, checks its SHA-256 and every file against its manifest, a
 ## Without Herdr (Claude Code, OpenCode, Codex, agy, Gemini CLI)
 
 ```sh
-curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- autodiscovery     # installs the fg-discover command
+curl -fsSL https://sdlc-forge.com/autodiscovery/install.sh | sh        # installs the fg-discover command
 fg-discover                                          # your projects, as a table
 ```
 
@@ -66,25 +65,9 @@ To let your agent use it, add one line to its instructions (`AGENTS.md`, `CLAUDE
 
 > To find out which projects I work on, run `fg-discover --raw`.
 
-## Verify
-
-`tile.sh` and the full installer check the SHA-256 for you and stop on any mismatch. The checksums are published
-twice — in [`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS) on this site and on every
-[GitHub release](https://github.com/kerbart/herdr-fg/releases) — so you can compare the two.
-
-<details><summary>Check by hand</summary>
-
-```sh
-curl -fsSLO https://sdlc-forge.com/herdr/mods/fg-autodiscovery.tar.gz
-curl -fsSL https://sdlc-forge.com/herdr/SHA256SUMS | grep ' mods/fg-autodiscovery.tar.gz$' | sed 's| mods/| |' | sha256sum -c -   # macOS: shasum -a 256 -c -
-```
-
-<p>Once installed, each tile also carries a <code>MANIFEST.sha256</code>: <code>herdr-fg-verify</code> checks them all.</p>
-</details>
-
 ## Uninstall
 
-`curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- autodiscovery --uninstall`, then remove the `fg-autodiscovery` block from your layout. The cache lives in `~/.cache/fg-autodiscovery`.
+`curl -fsSL https://sdlc-forge.com/autodiscovery/install.sh | sh -s -- --uninstall`, then remove the `fg-autodiscovery` block from your layout. The cache lives in `~/.cache/fg-autodiscovery`.
 
 ## Part of SDLC Forge
 

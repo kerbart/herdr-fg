@@ -77,4 +77,6 @@ if [ -n "$CV" ] && [ "$(cat "$SITE_ROOT/ctxq/version" 2>/dev/null)" != "$CV" ]; 
   printf '%s\n' "$CV" > "$SITE_ROOT/ctxq/version"
 fi
 cp dist/www/ctxq/install.sh "$SITE_ROOT/ctxq/install.sh"
+# robots.txt, sitemap.xml, llms.txt of the site, from the pages just written (generator kept with the site).
+if [ -f "$SITE_ROOT/../seo.py" ]; then python3 "$SITE_ROOT/../seo.py"; fi
 echo "online: https://sdlc-forge.com/{herdr,ctxq,lmstfy,autodiscovery,burn,transcripts}/install.sh · herdr-fg $V · lmstfy $LV · ctxq ${CV:-?}"

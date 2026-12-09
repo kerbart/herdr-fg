@@ -9,6 +9,8 @@
 for the coding agent of your choice — OpenCode, Antigravity (agy), Claude Code, Codex or Gemini CLI — with tiles
 that give it the context it lacks. No company login, no imposed agent, nothing that needs `sudo`.
 
+**Website: [sdlc-forge.com](https://sdlc-forge.com)** · [the layout and its tiles](https://sdlc-forge.com/herdr/modules/) · tools: [ctxq](https://sdlc-forge.com/ctxq/) · [lmstfy](https://sdlc-forge.com/lmstfy/) · [Autodiscovery](https://sdlc-forge.com/autodiscovery/) · [Burn](https://sdlc-forge.com/burn/) · [Transcripts](https://sdlc-forge.com/transcripts/)
+
 ```sh
 curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh
 ```
@@ -112,9 +114,9 @@ make the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
 
 | | Tool | What it does |
 |---|---|---|
-| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://github.com/kerbart/ctxq) · [ctxq.dev](https://ctxq.dev) | Indexes docs, live inventories and code; agents ask over MCP and get short, sourced passages |
-| <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://github.com/kerbart/lmstfy) | Detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires them to the agent |
-| <img src="https://sdlc-forge.com/assets/burn-192.png" width="28" alt=""> | [**Burn**](https://github.com/kerbart/herdr-fg/tree/main/mods/fg-burn) | Estimated energy, water and CO₂e of your agents, read from local logs |
-| <img src="https://sdlc-forge.com/assets/favicon.png" width="28" alt=""> | [**herdr-fg**](https://github.com/kerbart/herdr-fg) | The [Herdr](https://herdr.dev) layout that brings them together, with the agent you choose |
+| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://sdlc-forge.com/ctxq/) · [GitHub](https://github.com/kerbart/ctxq) · [ctxq.dev](https://ctxq.dev) | Indexes docs, live inventories and code; agents ask over MCP and get short, sourced passages |
+| <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://sdlc-forge.com/lmstfy/) · [GitHub](https://github.com/kerbart/lmstfy) | Detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires them to the agent |
+| <img src="https://sdlc-forge.com/assets/burn-192.png" width="28" alt=""> | [**Burn**](https://sdlc-forge.com/burn/) · [source](https://github.com/kerbart/herdr-fg/tree/main/mods/fg-burn) | Estimated energy, water and CO₂e of your agents, read from local logs |
+| <img src="https://sdlc-forge.com/assets/favicon.png" width="28" alt=""> | [**herdr-fg**](https://sdlc-forge.com/herdr/modules/) · [GitHub](https://github.com/kerbart/herdr-fg) | The [Herdr](https://herdr.dev) layout that brings them together, with the agent you choose |
 
 [sdlc-forge.com](https://sdlc-forge.com) · [all tiles](https://sdlc-forge.com/herdr/modules/) · MIT licensed

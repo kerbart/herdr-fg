@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Tile pages, in the style of the Herdr page: each tile README -> <out>/modules/<tile>/index.html (hero, tile preview,
-the three ways to install, the README as the manual), plus the tile index with the published SHA-256 checksums.
+"""Pages of sdlc-forge.com generated from this repository, all with the same head (canonical, Open Graph, Twitter,
+JSON-LD) and the same footer linking every tool:
+  - each tile README -> <out>/modules/<tile>/index.html (hero, tile preview, the three ways in, the README as the manual)
+  - the tile index <out>/modules/index.html (the page of herdr-fg)
+  - one landing page per tool -> <site>/<tool>/index.html (ctxq, lmstfy, autodiscovery, burn, transcripts, brand),
+    next to its install.sh and version (<site> = the parent of <out>)
+Open Graph images: <site>/assets/og/<tool>.png when present (rendered by ps-forge-site/og/render.mjs), else the site's.
 Usage: tools/pages.py <dist> <out>   (e.g. dist ../ps-forge-site/site/herdr)"""
-import html, os, re, sys
+import html, json, os, re, sys
 import markdown
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,15 +43,15 @@ MODS = {
 <div class="t-btns"><em>File</em><em>Minutes</em><em>Actions</em></div>
 <div class="t-f">✓ filed in acme-refonte/transcripts/2026-12-08-weekly-sync.md</div>"""),
  "fg-ctxq": dict(name="ctxq", accent="#3DDC6E", readme="mods/fg-ctxq/README.md", src="https://github.com/kerbart/ctxq",
-   h1="Ask the index, get the line.", cmd="curl -fsSL https://ctxq.dev/install.sh | sh", alone="ctxq",
-   chips=["Local first", "MCP for every agent", "SHA-256-verified installer"],
+   h1="Ask the index, get the line.", cmd="curl -fsSL https://sdlc-forge.com/ctxq/install.sh | sh", alone="ctxq",
+   chips=["Local first", "MCP for every agent", "One binary · Linux and macOS"],
    mock="""<div class="t-h">CTXQ <span>v3.0.7</span></div>
 <div class="t-big">acme-refonte <small>project</small></div>
 <div class="t-ok">● Up to date · 2 min ago <span>214 files</span></div>
 <div class="t-q">› where is hosting decided?</div>
 <div class="t-res"><b>[1] 0.82</b> Steering committee, 15/12<small>→ transcripts/2026-12-04-cadrage.md:41-48</small></div>"""),
  "fg-lmstfy": dict(name="lmstfy", accent="#5B8CFF", readme="docs/fg-lmstfy.README.md", src="https://github.com/kerbart/lmstfy",
-   h1="Day one on a project, without the setup day.", cmd=f"curl -fsSL {B}/lmstfy.sh | sh", alone="lmstfy",
+   h1="Day one on a project, without the setup day.", cmd="curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh", alone="lmstfy",
    chips=["Read-only detection", "59 tools · 9 families", "Asks before touching anything"],
    mock="""<div class="t-h">LMSTFY <span>acme-refonte</span></div>
 <div class="t-tool"><i class="ok"></i>GitHub<small>MCP</small></div>
@@ -61,8 +66,138 @@ MODS = {
 <div class="t-sw"><i style="background:#F25C1F"></i><i style="background:#1C1C1E"></i><i style="background:#F6F6F6"></i></div>
 <div class="t-f">fg-dark · fg-light</div>"""),
 }
+SITE = "https://sdlc-forge.com"
+ROOT = os.path.dirname(os.path.abspath(OUT))          # the site root: <out> is <root>/herdr
+FG = "https://github.com/kerbart/herdr-fg"
 version = open(os.path.join(DIST, "version")).read().strip()
-sums = [l.split("  ", 1) for l in open(os.path.join(DIST, "SHA256SUMS")).read().splitlines() if l]
+
+# Every SDLC Forge tool: its own page /<slug>/ (except herdr, whose page is the tile index), its install address,
+# its tile page, its repository. Used for the tool pages, the shared footer, the family band and the JSON-LD.
+TOOLS = {
+ "herdr": dict(name="Herdr layout", long="herdr-fg, the Herdr layout for SDLC Forge", accent="#F25C1F", icon="/assets/favicon.png",
+   page="/herdr/modules/", mod=None, repo=FG, src=FG, lang="Shell, JavaScript", cmd=None,
+   short="The Herdr layout that brings them together, with the agent you choose.",
+   desc="One command sets up Herdr as a workspace for the coding agent you choose (OpenCode, Claude Code, Codex, agy, Gemini CLI) with ctxq, lmstfy and the SDLC Forge tiles. Local, MIT."),
+ "ctxq": dict(name="ctxq", long="ctxq, a local knowledge index for AI agents", accent="#3DDC6E", icon="/assets/ctxq-192.png",
+   page="/ctxq/", mod="fg-ctxq", repo="https://github.com/kerbart/ctxq", src="https://github.com/kerbart/ctxq", lang="Rust", cmd="ctxq",
+   home="https://ctxq.dev", short="Docs, inventories and code, indexed for agents. Sourced passages over MCP.",
+   h1="Ask the index, get the line.",
+   lead="ctxq indexes your docs, Office files, PDFs, meeting transcripts, live inventories and code, then hands your coding agent small sourced passages over MCP instead of whole files. One Rust binary, local first.",
+   desc="ctxq indexes docs, Office files, PDFs, live inventories and code for your coding agent: short sourced passages over MCP. One Rust binary for macOS and Linux, MIT.",
+   points=[("Sourced answers", "Each passage comes with its file and line range: the agent cites instead of guessing."),
+           ("Docs, inventories, code", "Markdown, Word, PowerPoint, Excel, PDF, .vtt transcripts, Docker / systemd / ports inventories, and a code graph."),
+           ("Every agent", "<code>ctxq setup</code> registers the MCP server with Claude Code, Codex, OpenCode, Copilot, Cursor and more."),
+           ("Offline first", "BM25 always on; plug Ollama or any OpenAI-compatible server for hybrid search. One SQLite file next to the project.")],
+   usage="cd ~/projects/acme\nctxq index        # first indexing\nctxq setup        # MCP for the agents found + AGENTS.md\nctxq search \"where is payment handled?\""),
+ "lmstfy": dict(name="lmstfy", long="lmstfy, let me setup that for you", accent="#5B8CFF", icon="/assets/lmstfy-192.png",
+   page="/lmstfy/", mod="fg-lmstfy", repo="https://github.com/kerbart/lmstfy", src="https://github.com/kerbart/lmstfy", lang="JavaScript (Node.js)", cmd="lmstfy",
+   short="Detects a repo's tools and wires them to your agent.",
+   h1="Day one on a project, without the setup day.",
+   lead="lmstfy reads a repository (remotes, CI, docs, ticket keys, dependencies), finds the tools the team uses (Jira, GitLab, Confluence, Sentry, Figma…) and wires your coding agent to them over MCP, asking before every step.",
+   desc="lmstfy detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires Claude Code, Codex, OpenCode, agy or Gemini CLI to them over MCP. MIT.",
+   points=[("Read-only detection", "<code>lmstfy detect</code> reads the repo and the machine in about a second. No token is read."),
+           ("A recipe by your agent", "<code>lmstfy recipe</code> lets your CLI agent settle ambiguities and write <code>.lmstfy/recipe.json</code>."),
+           ("Asks before acting", "<code>lmstfy apply</code> runs the recipe step by step: Y run · n skip · q stop."),
+           ("59 tools · 9 families", "Tickets, code hosting, CI, docs, errors, designs, data… with the matching MCP servers.")],
+   usage="cd ~/projects/acme\nlmstfy detect     # what the repo uses, what is wired\nlmstfy recipe     # your agent writes the plan\nlmstfy apply      # step by step, asks first"),
+ "autodiscovery": dict(name="Autodiscovery", long="Autodiscovery, the projects on your machine found on their own", accent="#2EC4B6", icon=None, mono="A",
+   page="/autodiscovery/", mod="fg-autodiscovery", repo=FG, src=FG + "/tree/main/mods/fg-autodiscovery", lang="Shell", cmd="fg-discover",
+   short="Finds the projects on your machine and opens them as Herdr spaces.",
+   h1="Your projects, found on their own.",
+   lead="fg-discover scans your home folder for git repositories and folders with transcripts or notes, and your agent groups them into projects. In Herdr, one click opens each one as a space.",
+   desc="Autodiscovery (fg-discover) finds the projects on your machine (git repos, transcripts, notes) and opens them as Herdr spaces. Only folder paths leave the machine. MIT.",
+   points=[("Only paths leave", "Folder paths relative to your home go to the agent's provider. Never file content."),
+           ("Any agent, or none", "The agent chosen at install groups folders into projects; without one, a simple grouping by folder."),
+           ("Works without Herdr", "<code>fg-discover</code> prints the projects as a table, or <code>--json</code> for a script.")],
+   usage="fg-discover          # the projects found, as a table\nfg-discover --json   # for a script"),
+ "burn": dict(name="Burn", long="Burn, the estimated footprint of your coding agents", accent="#FFA62B", icon="/assets/burn-192.png",
+   page="/burn/", mod="fg-burn", repo=FG, src=FG + "/tree/main/mods/fg-burn", lang="JavaScript (Node.js)", cmd="fg-burn",
+   short="Estimated energy, water and CO₂e of your agents.",
+   h1="See what your agents burn.",
+   lead="fg-burn reads the local usage logs of Claude Code, Codex and OpenCode and estimates the energy, water and CO₂e behind your tokens, over 24 hours or 7 days. Nothing leaves the machine.",
+   desc="Burn (fg-burn) estimates the energy, water and CO₂e of Claude Code, Codex and OpenCode from local usage logs. A Herdr tile or a CLI. Nothing leaves the machine. MIT.",
+   points=[("Nothing leaves the machine", "Reads local logs only; no token or credential is read."),
+           ("Energy · water · CO₂e", "Three figures, a concrete equivalent (phone charges, km by car) and who burns what."),
+           ("Claude Code · Codex · OpenCode", "agy and Gemini CLI keep no local usage log: listed, not counted.")],
+   usage="fg-burn           # today\nfg-burn --week    # 7 days\nfg-burn --json    # for a script"),
+ "transcripts": dict(name="Transcripts", long="Transcripts, from the meeting to the minutes", accent="#A48BFF", icon=None, mono="T",
+   page="/transcripts/", mod="fg-transcripts", repo=FG, src=FG + "/tree/main/mods/fg-transcripts", lang="JavaScript (Node.js)", cmd="fg-transcripts",
+   short="Files Teams transcripts into your projects; your agent writes the minutes.",
+   h1="From the meeting to the minutes.",
+   lead="fg-transcripts files downloaded Teams transcripts (.vtt) into the right project as markdown that ctxq indexes, then your agent writes the minutes or the action list, without making anything up.",
+   desc="Transcripts (fg-transcripts) files Teams .vtt transcripts into your projects as markdown, then your coding agent writes the minutes and actions. Herdr tile or CLI. MIT.",
+   points=[("Filing stays local", "Filing a transcript sends nothing anywhere: one speaker turn per paragraph, in <code>transcripts/</code>."),
+           ("Teams .vtt → markdown", "Indexed by ctxq: your agent can quote who said what."),
+           ("Minutes by your agent", "Minutes in <code>notes/&lt;name&gt;.md</code>, actions in <code>notes/&lt;name&gt;-actions.md</code>.")],
+   usage="fg-transcripts list                                   # .vtt waiting in ~/Downloads\nfg-transcripts import ~/Downloads/Weekly\\ sync.vtt ~/projects/acme\nfg-transcripts --help"),
+ "brand": dict(name="SDLC Forge header", long="the SDLC Forge header tile for Herdr", accent="#F25C1F", icon="/assets/favicon.png",
+   page="/brand/", mod="fg-brand", repo=FG, src=FG + "/tree/main/mods/fg-brand", lang="JavaScript", cmd=None,
+   short="The layout's header: the SDLC Forge logo, light or dark.",
+   h1="Your layout, your colours.",
+   lead="The header tile of the SDLC Forge layout for Herdr: the logo in its light or dark version, following the theme. No command, nothing on the network.",
+   desc="The SDLC Forge header tile for Herdr: the logo in light or dark, with the fg-dark and fg-light themes (orange #F25C1F). No command, no network. MIT.",
+   points=[("Light and dark", "The logo follows the Herdr theme."),
+           ("fg-dark · fg-light", "Two themes in SDLC Forge orange, #F25C1F, with the full layout."),
+           ("No command, no network", "A visual element of Herdr only.")],
+   usage=None),
+}
+MOD2TOOL = {d["mod"]: t for t, d in TOOLS.items() if d["mod"]}
+
+def install(t, *opts):
+    return f"curl -fsSL {SITE}/{t}/install.sh | sh" + (" -s -- " + " ".join(opts) if opts else "")
+
+def tool_version(t):
+    f = os.path.join(ROOT, t, "version")
+    return open(f).read().strip() if t != "herdr" and os.path.exists(f) else version
+
+def og_image(t):
+    return f"{SITE}/assets/og/{t}.png?v=1" if os.path.exists(os.path.join(ROOT, "assets", "og", f"{t}.png")) else f"{SITE}/assets/og-image.png?v=5"
+
+def icon(d, size=40):
+    if d.get("icon"): return f'<img src="{d["icon"]}" alt="" width="{size}" height="{size}">'
+    return f'<span class="mono" style="--c:{d["accent"]}">{d["mono"]}</span>'
+
+ORG = {"@type": "Organization", "@id": f"{SITE}/#org", "name": "SDLC Forge", "url": f"{SITE}/",
+       "logo": f"{SITE}/assets/sdlc-forge-mark.png", "sameAs": ["https://github.com/kerbart"]}
+
+def app_ld(t, url):
+    d = TOOLS[t]
+    app = {"@type": "SoftwareApplication", "@id": url + "#app", "name": d["name"] if t != "herdr" else "herdr-fg",
+           "alternateName": d["long"], "description": d["desc"], "url": url, "image": og_image(t),
+           "applicationCategory": "DeveloperApplication", "operatingSystem": "macOS, Linux",
+           "softwareVersion": tool_version(t), "license": "https://opensource.org/licenses/MIT",
+           "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+           "installUrl": f"{SITE}/{t}/install.sh", "downloadUrl": f"{SITE}/{t}/install.sh",
+           "sameAs": [d["repo"]] + ([d["home"]] if d.get("home") else []), "publisher": {"@id": f"{SITE}/#org"}}
+    code = {"@type": "SoftwareSourceCode", "name": app["name"], "codeRepository": d["src"], "programmingLanguage": d["lang"],
+            "license": "https://opensource.org/licenses/MIT", "targetProduct": {"@id": url + "#app"}}
+    return [app, code]
+
+def crumbs(*items):
+    return {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u}
+                                                           for i, (n, u) in enumerate(items)]}
+
+def ld(graph):
+    return '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+
+def head(title, desc, path, image, alt, graph):
+    e = html.escape; url = SITE + path
+    return f"""<title>{e(title)}</title><meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{url}"><meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website"><meta property="og:site_name" content="SDLC Forge"><meta property="og:locale" content="en_US">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}">
+<meta property="og:image" content="{image}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{e(alt)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}">
+<meta name="twitter:image" content="{image}"><meta name="twitter:image:alt" content="{e(alt)}">
+{ld(graph)}"""
+
+def footer():
+    tools = " · ".join(f'<a href="{d["page"]}">{html.escape(d["name"] if t != "herdr" else "Herdr layout")}</a>' for t, d in TOOLS.items())
+    gh = " · ".join(f'<a href="https://github.com/kerbart/{r}">{r}</a>' for r in ("herdr-fg", "ctxq", "lmstfy"))
+    return f"""<footer><div class="inner"><span><a href="/">SDLC Forge</a> · open-source tools (MIT), made by devs for devs</span>
+<span>Tools: {tools} · <a href="/herdr/modules/">all tiles</a></span>
+<span>GitHub: {gh} · <a href="https://ctxq.dev">ctxq.dev</a> · <a href="/llms.txt">llms.txt</a></span></div></footer>"""
 
 CSS = """@font-face{font-family:"Lexend Deca";src:url(/assets/fonts/LexendDeca-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:"Lexend Deca";src:url(/assets/fonts/LexendDeca-SemiBold.ttf) format("truetype");font-weight:600;font-display:swap}
@@ -147,33 +282,51 @@ footer{background:var(--dark);color:#949494;font:13px var(--mono);padding:4vh va
 JS = """<script>document.querySelectorAll(".copy").forEach(function(b){b.addEventListener("click",function(){var t=b.getAttribute("data-copy"),o=b.textContent;
 (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent=o},1600)}).catch(function(){})})})</script>"""
 
-FAMILY = [("ctxq", "https://github.com/kerbart/ctxq", "/assets/ctxq-192.png", "Docs, inventories and code, indexed for agents. Sourced passages over MCP."),
-          ("lmstfy", "/herdr/modules/fg-lmstfy/", "/assets/lmstfy-192.png", "Detects a repo's tools and wires them to your agent."),
-          ("Burn", "/herdr/modules/fg-burn/", "/assets/burn-192.png", "Estimated energy, water and CO₂e of your agents."),
-          ("herdr-fg", "https://github.com/kerbart/herdr-fg", "/assets/favicon.png", "The Herdr layout that brings them together.")]
+CSS += """
+.mono{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font:700 20px var(--head);color:#111;background:var(--c)}
+.fam{grid-template-columns:repeat(3,1fr)}.fam img,.fam .mono{margin-bottom:14px}
+.brand .sec{font-family:var(--head);font-weight:600;font-size:17px;color:#F6F6F6;text-decoration:none}
+.hicon{display:flex;align-items:center;gap:14px;margin-bottom:2.4vh}.hicon img,.hicon .mono{width:64px;height:64px;border-radius:16px}.hicon .mono{font-size:30px}
+.pts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:5vh}
+.pt{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;border-top:4px solid var(--a)}.pt h3{font:700 19px var(--head);margin-bottom:8px}.pt p{color:var(--ink-soft);line-height:1.55}
+.pt code,.alt code{font:500 .88em var(--mono);background:#EBEBEE;border-radius:5px;padding:1px 5px}.alt code{background:#26262A;color:#E6E6EA}
+.use{background:var(--term);color:#E6E6EA;border-radius:14px;padding:18px 20px;overflow-x:auto;font:500 13.5px/1.7 var(--mono);border-left:4px solid var(--a);margin-top:3vh;max-width:880px}
+.vers{font:500 13px var(--mono);color:#8A8A92;margin-top:1.6vh}
+footer .inner{flex-direction:column;gap:8px}
+@media (max-width:900px){.fam,.pts{grid-template-columns:minmax(0,1fr)}.use{font-size:12px}}"""
 
-def page(title, accent, active, body, desc):
-    nav = "".join(f'<a href="/herdr/modules/{m}/"{" class=on" if m == active else ""}>{html.escape(d["name"])}</a>' for m, d in MODS.items())
-    fam = "".join(f'<a href="{u}"><img src="{i}" alt=""><b>{n}</b><p>{p}</p></a>' for n, u, i, p in FAMILY)
+def page(title, accent, active, body, desc, path, image, alt, graph, label="Herdr tiles", label_href="/herdr/modules/"):
+    if active in TOOLS or active == "tools":
+        nav = "".join(f'<a href="{d["page"]}"{" class=on" if t == active else ""}>{html.escape(d["name"] if t != "herdr" else "Herdr")}</a>' for t, d in TOOLS.items())
+    else:
+        nav = "".join(f'<a href="/herdr/modules/{m}/"{" class=on" if m == active else ""}>{html.escape(d["name"])}</a>' for m, d in MODS.items())
+    fam = "".join(f'<a href="{d["page"]}">{icon(d)}<b>{html.escape(d["name"] if t != "herdr" else "herdr-fg")}</b><p>{html.escape(d["short"])}</p></a>'
+                  for t, d in TOOLS.items() if t != "brand")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{html.escape(title)} · Herdr SDLC Forge</title><meta name="description" content="{html.escape(desc)}">
-<meta name="theme-color" content="#1C1C1E"><link rel="icon" href="/assets/favicon.png">
+{head(title, desc, path, image, alt, graph)}
+<meta name="theme-color" content="#1C1C1E"><link rel="icon" href="/assets/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <style>{CSS}</style></head>
 <body style="--a:{accent}"><div class="topline"></div>
-<header class="site"><div class="inner"><a class="brand" href="/herdr/modules/"><b class="wm">sdlc<em>forge</em></b><i></i><b>Herdr tiles</b></a>
-<nav class="links">{nav}</nav></div></header>
+<header class="site"><div class="inner"><span class="brand"><a href="/" style="text-decoration:none" aria-label="SDLC Forge home"><b class="wm">sdlc<em>forge</em></b></a><i></i><a class="sec" href="{label_href}">{label}</a></span>
+<nav class="links" aria-label="SDLC Forge">{nav}</nav></div></header>
+<main>
 {body}
 <section class="band dark"><div class="inner"><p class="eyebrow" style="color:var(--fg)">Part of SDLC Forge</p>
 <h2>Small, local-first tools that give your agent the context it lacks.</h2><div class="fam">{fam}</div></div></section>
-<footer><div class="inner"><span>SDLC Forge · open-source tools (MIT) · herdr-fg {html.escape(version)}</span>
-<span><a href="https://sdlc-forge.com">sdlc-forge.com</a> · <a href="/herdr/SHA256SUMS">SHA256SUMS</a> · <a href="https://github.com/kerbart/herdr-fg">GitHub</a></span></div></footer>
+</main>
+{footer()}
 {JS}</body></html>
 """
 
 def slug(t): return re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")
 
+def cmdbox(c):
+    return f'<div class="cmd"><code>{html.escape(c)}</code><button class="copy" type="button" data-copy="{html.escape(c)}">Copy</button></div>'
+
+# ── Tile pages: /herdr/modules/<tile>/ ─────────────────────────────────────────────────────────────────────────────
 for m, d in MODS.items():
+    t = MOD2TOOL[m]; td = TOOLS[t]
     raw = open(os.path.join(HERE, d["readme"])).read()
     raw = raw.split("\n## Part of SDLC Forge", 1)[0]
     lines = raw.split("\n")
@@ -181,43 +334,91 @@ for m, d in MODS.items():
     body_md = "\n".join(lines[4:])
     doc = markdown.markdown(body_md, extensions=["fenced_code", "tables"])
     doc = re.sub(r"<h2>(.*?)</h2>", lambda x: f'<h2 id="{slug(re.sub("<.*?>", "", x[1]))}">{x[1]}</h2>', doc)
-    doc_rest = doc
-    s = next((x for x in sums if x[1] == f"mods/{m}.tar.gz"), None)
-    alt = f'or <a href="#without-herdr">without Herdr</a> with <code>{d["alone"]}</code> · <a href="#in-herdr-the-tile-alone">the tile alone</a>' if d["alone"] else '<a href="#in-herdr-the-tile-alone">the tile alone</a>'
-    if m in ("fg-ctxq", "fg-lmstfy"): alt = f'the standalone {d["name"]} · <a href="#in-herdr-with-the-sdlc-forge-layout">or the whole layout</a>'
-    chips = "".join(f"<span>{html.escape(c)}</span>" for c in d["chips"] + [x for x in ["SHA-256 verified", "MIT"] if not any("SHA-256" in c and x.startswith("SHA") for c in d["chips"])])
+    doc_rest = re.sub(r'<h2 id="without-herdr-[^"]*">', '<h2 id="without-herdr">', doc)
+    if m in ("fg-ctxq", "fg-lmstfy"):
+        alt = f'the standalone {d["name"]} · <a href="#in-herdr-with-the-sdlc-forge-layout">or the whole layout</a> · <a href="{td["page"]}">{d["name"]} page</a>'
+    elif d["alone"]:
+        alt = f'on its own: <code>{html.escape(install(t))}</code> · <a href="#in-herdr-the-tile-alone">the tile alone</a> · <a href="{td["page"]}">{html.escape(td["name"])} page</a>'
+    else:
+        alt = f'<a href="#in-herdr-the-tile-alone">the tile alone</a> · <a href="{td["page"]}">its page</a>'
+    chips = "".join(f"<span>{html.escape(c)}</span>" for c in d["chips"] + ["MIT"])
     hero = f"""<section class="band hero"><div class="inner grid"><div>
 <p class="eyebrow">Herdr tile · {m}</p><h1>{html.escape(d["h1"])}</h1>
 <p class="lead">{html.escape(tag)}</p>
-<div class="cmd"><code>{html.escape(d["cmd"])}</code><button class="copy" type="button" data-copy="{html.escape(d["cmd"])}">Copy</button></div>
+{cmdbox(d["cmd"])}
 <p class="alt">{alt}</p><div class="chips">{chips}</div></div>
 <div class="tile" role="img" aria-label="Preview of the {html.escape(d["name"])} tile">{d["mock"]}</div></div></section>"""
     ways = f"""<section class="band light"><div class="inner"><p class="eyebrow">Three ways in</p><h2>With the layout, on its own, or without Herdr.</h2>
 <div class="ways"><a class="way" href="#in-herdr-with-the-sdlc-forge-layout"><small>01 · LAYOUT</small><h3>With the whole layout</h3><p>One command, one question: your agent. The tile is already in place.</p></a>
-<a class="way" href="#in-herdr-the-tile-alone"><small>02 · HERDR</small><h3>The tile alone</h3><p>Download, check the SHA-256, drop it in your own Herdr layout.</p></a>
+<a class="way" href="#in-herdr-the-tile-alone"><small>02 · HERDR</small><h3>The tile alone</h3><p>One command with <code>--herdr</code>, then one block in your own Herdr layout.</p></a>
 <a class="way" href="#without-herdr"><small>03 · ANY AGENT</small><h3>Without Herdr</h3><p>{"Next to Claude Code, OpenCode, Codex, agy or Gemini CLI." if d["alone"] else "Not applicable: a visual element of Herdr."}</p></a></div></div></section>"""
-    doc_rest = re.sub(r'<h2 id="without-herdr-[^"]*">', '<h2 id="without-herdr">', doc_rest)
     manual = f"""<section class="band light" style="padding-top:2vh"><div class="inner"><div class="doc">{doc_rest}</div></div></section>"""
-    pin = f'<div class="sum"><span>{m}.tar.gz</span><code>{s[0]}</code><a href="/herdr/mods/{m}.tar.gz">download</a><a href="/herdr/SHA256SUMS">SHA256SUMS</a><a href="https://github.com/kerbart/herdr-fg/releases">GitHub releases</a><a href="{d["src"]}">source</a></div>' if s else ""
-    check = f"""<section class="band dark" style="padding:8vh var(--pad)"><div class="inner"><p class="eyebrow">Checksum · version {html.escape(version)}</p>
-<h2>Same SHA-256 on the site and on GitHub.</h2>{pin}</div></section>"""
+    links = f"""<section class="band dark" style="padding:8vh var(--pad)"><div class="inner"><p class="eyebrow">Links · version {html.escape(version)}</p>
+<h2>Source, releases, and the {html.escape(td["name"])} page.</h2><div class="sum"><a href="{td["page"]}">{html.escape(td["name"])} on sdlc-forge.com</a>
+<a href="{d["src"]}">source on GitHub</a><a href="https://github.com/kerbart/herdr-fg/releases">GitHub releases</a>
+<a href="/herdr/modules/">all tiles</a><a href="/">SDLC Forge home</a></div></div></section>"""
+    title = f"{d['name']} tile for Herdr · {d['h1'].rstrip('.')}"
+    desc = f"{tag}. The {m} tile for Herdr: with the SDLC Forge layout, alone, or without Herdr."
+    path = f"/herdr/modules/{m}/"
+    graph = [ORG, {"@type": "WebPage", "@id": SITE + path, "url": SITE + path, "name": title, "description": desc,
+                   "isPartOf": {"@id": f"{SITE}/#website"}, "about": {"@id": f"{SITE}{td['page']}#app"}},
+             crumbs(("SDLC Forge", "/"), ("Herdr tiles", "/herdr/modules/"), (d["name"], path))]
     os.makedirs(os.path.join(OUT, "modules", m), exist_ok=True)
-    open(os.path.join(OUT, "modules", m, "index.html"), "w").write(page(d["name"], d["accent"], m, hero + ways + manual + check, tag))
+    open(os.path.join(OUT, "modules", m, "index.html"), "w").write(
+        page(title, d["accent"], m, hero + ways + manual + links, desc, path, og_image(t), f"{d['name']}: {d['h1']}", graph))
 
 # Logos of the header tile, for its preview.
 import shutil
 for f in ("logo-dark.png", "logo-light.png"):
     shutil.copy(os.path.join(HERE, "mods/fg-brand", f), os.path.join(OUT, "modules", "fg-brand", f))
 
+# ── Tile index /herdr/modules/ = the page of herdr-fg ──────────────────────────────────────────────────────────────
 cards = "".join(f'<a class="card" style="--c:{d["accent"]}" href="/herdr/modules/{m}/"><small>{m}</small><b>{html.escape(d["name"])}</b><p>{html.escape(d["h1"])}</p></a>' for m, d in MODS.items())
-rows = "".join(f'<tr><td><a href="/herdr/{html.escape(f)}">{html.escape(f)}</a></td><td><code>{h}</code></td></tr>' for h, f in sums)
+rows = "".join(f'<tr><td><a href="{d["page"]}">{html.escape(d["name"])}</a></td><td><code>{html.escape(install(t))}</code></td></tr>'
+               for t, d in TOOLS.items() if t != "herdr")
 idx = f"""<section class="band hero"><div class="inner"><p class="eyebrow">Herdr · SDLC Forge layout</p><h1>Six tiles. Your agent. Nothing imposed.</h1>
-<p class="lead">Each tile installs with the full layout, alone in a Herdr layout of yours, or without Herdr next to Claude Code, OpenCode, Codex, agy or Gemini CLI. Every archive is SHA-256 verified.</p>
-<div class="cmd"><code>{LAYOUT}</code><button class="copy" type="button" data-copy="{LAYOUT}">Copy</button></div>
-<p class="alt">then <code>herdr-fg-verify</code> checks every installed file · <a href="https://github.com/kerbart/herdr-fg">source on GitHub</a></p>
+<p class="lead">herdr-fg sets up Herdr for the coding agent you choose. Each tile installs with the full layout, alone in a Herdr layout of yours, or without Herdr next to Claude Code, OpenCode, Codex, agy or Gemini CLI.</p>
+{cmdbox(install("herdr"))}
+<p class="alt">macOS and Linux, no sudo · <a href="https://github.com/kerbart/herdr-fg">source on GitHub</a> · <a href="/">SDLC Forge home</a></p>
 <div class="cards">{cards}</div></div></section>
-<section class="band dark" style="padding-top:6vh"><div class="inner"><p class="eyebrow">Checksums · version {html.escape(version)}</p><h2>Two sources to compare: this site and the GitHub release.</h2>
-<p class="lead">The installer checks the package before unpacking; <code>HERDR_FG_SHA256=&lt;sha256&gt;</code> pins the one from <a style="color:var(--a)" href="https://github.com/kerbart/herdr-fg/releases">GitHub</a>.</p>
-<table><tr><th>FILE</th><th>SHA-256</th></tr>{rows}</table></div></section>"""
-open(os.path.join(OUT, "modules", "index.html"), "w").write(page("Tiles", "#F25C1F", "index", idx, "The tiles of the Herdr SDLC Forge layout"))
-print(f"{len(MODS)} pages + index → {OUT}/modules")
+<section class="band dark" style="padding-top:6vh"><div class="inner"><p class="eyebrow">One tool at a time · version {html.escape(version)}</p><h2>Every tool also installs on its own.</h2>
+<p class="lead">Add <code>-s -- --herdr</code> for its tile. Running the command again updates; <code>sdlc-forge update</code> updates everything installed.</p>
+<table><tr><th>TOOL</th><th>INSTALL</th></tr>{rows}</table></div></section>"""
+ti = "herdr-fg: the Herdr layout for SDLC Forge, six tiles for your coding agent"
+de = TOOLS["herdr"]["desc"]
+graph = [ORG] + app_ld("herdr", f"{SITE}/herdr/modules/") + [crumbs(("SDLC Forge", "/"), ("Herdr tiles", "/herdr/modules/"))]
+open(os.path.join(OUT, "modules", "index.html"), "w").write(
+    page(ti, "#F25C1F", "index", idx, de, "/herdr/modules/", og_image("herdr"), "herdr-fg: the Herdr layout for SDLC Forge", graph))
+
+# ── Tool pages: /<tool>/ ───────────────────────────────────────────────────────────────────────────────────────────
+for t, d in TOOLS.items():
+    if t == "herdr": continue
+    v = tool_version(t); path = d["page"]; mod = MODS[d["mod"]]
+    hero_cmd = install(t, "--herdr") if t == "brand" else install(t)
+    alt = (f'with its Herdr tile: <code>{html.escape(install(t, "--herdr"))}</code>' if t != "brand"
+           else f'or the whole layout: <code>{html.escape(install("herdr"))}</code>')
+    chips = "".join(f"<span>{html.escape(c)}</span>" for c in mod["chips"] + [x for x in ["macOS · Linux", "no sudo", "MIT"] if not any(x[:5] in c for c in mod["chips"])])
+    hero = f"""<section class="band hero"><div class="inner grid"><div>
+<div class="hicon">{icon(d, 64)}<p class="eyebrow" style="margin:0">SDLC Forge · {html.escape(d["name"])}</p></div>
+<h1>{html.escape(d["h1"])}</h1><p class="lead">{html.escape(d["lead"])}</p>
+{cmdbox(hero_cmd)}
+<p class="alt">{alt}</p><p class="vers">latest: {html.escape(v)} · running the command again updates</p><div class="chips">{chips}</div></div>
+<div class="tile" role="img" aria-label="Preview of the {html.escape(d["name"])} tile">{mod["mock"]}</div></div></section>"""
+    pts = "".join(f'<div class="pt"><h3>{html.escape(a)}</h3><p>{b}</p></div>' for a, b in d["points"])
+    use = f'<pre class="use"><code>{html.escape(d["usage"])}</code></pre>' if d["usage"] else ""
+    what = f"""<section class="band light"><div class="inner"><p class="eyebrow">What it does</p><h2>{html.escape(d["short"])}</h2>
+<div class="pts">{pts}</div>{use}</div></section>"""
+    gh = "the source" if d["repo"] == FG else f"kerbart/{t}"
+    ways = [(f"/herdr/modules/{d['mod']}/", "MANUAL", "The full manual", f"The {d['mod']} tile page: with the layout, the tile alone, without Herdr, uninstall."),
+            (d["src"], "GITHUB", f"{'Source' if d['repo'] == FG else 'kerbart/' + t} on GitHub", f"Read {gh}, open an issue, follow the releases. MIT licensed."),
+            ("/", "SDLC FORGE", "The whole toolbox", "ctxq, lmstfy and the Herdr layout: your project, ready for your agent.")]
+    wl = "".join(f'<a class="way" href="{u}"><small>{k}</small><h3>{html.escape(h)}</h3><p>{html.escape(p)}</p></a>' for u, k, h, p in ways)
+    if d.get("home"): wl += f'<p class="alt" style="color:var(--ink-soft);grid-column:1/-1">Website: <a href="{d["home"]}" style="color:var(--ink)">ctxq.dev</a> · how it indexes, the MCP tools, configuration.</p>'
+    more = f"""<section class="band light" style="padding-top:0"><div class="inner"><p class="eyebrow">Go further</p><h2>Manual, source, and the rest of the forge.</h2>
+<div class="ways">{wl}</div></div></section>"""
+    title = f"{d['name']}: {d['h1'][0].lower() + d['h1'][1:].rstrip('.')} · SDLC Forge" if t != "brand" else "SDLC Forge header tile for Herdr: light and dark logo and themes"
+    graph = [ORG] + app_ld(t, SITE + path) + [crumbs(("SDLC Forge", "/"), (d["name"], path))]
+    os.makedirs(os.path.join(ROOT, t), exist_ok=True)
+    open(os.path.join(ROOT, t, "index.html"), "w").write(
+        page(title, d["accent"], t, hero + what + more, d["desc"], path, og_image(t), f"{d['name']}: {d['h1']}", graph, label="Tools", label_href="/#pieces"))
+print(f"{len(MODS)} tile pages + index → {OUT}/modules · {len(TOOLS) - 1} tool pages → {ROOT}/<tool>/")
