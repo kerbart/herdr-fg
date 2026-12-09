@@ -49,7 +49,7 @@ export NODE_USE_SYSTEM_CA=1 NO_PROXY="${NO_PROXY:+$NO_PROXY,}127.0.0.1,localhost
 
 # ~/.local/bin (et ~/.opencode/bin) dans le PATH de tous les terminaux (zsh, bash ; login ou non), une seule fois.
 for rc in "$HOME/.zprofile" "$HOME/.zshrc" "$HOME/.bash_profile"; do
-  [ "$rc" = "$HOME/.bash_profile" ] && [ ! -f "$rc" ] && [ "${SHELL##*/}" != bash ] && continue
+  [ "$rc" = "$HOME/.bash_profile" ] && [ ! -f "$rc" ] && [ "$(basename "${SHELL:-sh}")" != bash ] && continue
   grep -q '# herdr-fg: PATH$' "$rc" 2>/dev/null || printf '\nexport PATH="$HOME/.local/bin:$PATH"  # herdr-fg: PATH\n' >>"$rc"
   # opencode s'installe dans ~/.opencode/bin, mais son installeur n'écrit pas le PATH s'il y est déjà (on l'y met plus haut) : on le pose ici.
   grep -q '# herdr-fg: PATH opencode' "$rc" 2>/dev/null || printf '[ -d "$HOME/.opencode/bin" ] && export PATH="$HOME/.opencode/bin:$PATH"  # herdr-fg: PATH opencode\n' >>"$rc"
@@ -148,7 +148,8 @@ for f in themes/fg-dark.json themes/fg-light.json mods/fg-brand mods/fg-autodisc
 [ -e "$DST/shared.json" ] || printf '%s\n' '{"layout":"fg","workspace.panels":["files","changes"],"frame.welcomed":"finished"}' > "$DST/shared.json"
 ok "thèmes clair et sombre, tuiles, layout ($n posés$( [ "$kept" -gt 0 ] && echo ", $kept déjà là : --force pour remplacer"))"
 printf '#!/bin/sh\nexec sh "%s/verify.sh" "$@"\n' "$SRC" > "$BIN/herdr-fg-verify"; chmod +x "$BIN/herdr-fg-verify"
-if sh "$SRC/verify.sh" >>"$LOG" 2>&1; then ok "sommes SHA-256 vérifiées (herdr-fg-verify pour recommencer)"
+# Vérification silencieuse : rien à l'écran si tout est conforme.
+if sh "$SRC/verify.sh" >>"$LOG" 2>&1; then :
 else warn "fichiers différents du paquet (détail : herdr-fg-verify ; --force pour les remplacer)"; fi
 [ -d "$DST/mods/fg-lmstfy" ] || note "Tuile lmstfy absente du paquet (lancer build.sh) : la colonne de droite affichera un bloc vide."
 # L'agent dans le menu « + » de Herdr, par chemin absolu : une app ouverte depuis le Dock n'a pas ~/.local/bin.

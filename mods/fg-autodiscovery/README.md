@@ -40,11 +40,27 @@ It downloads the tile, checks its SHA-256 and every file against its manifest, a
 
 ```sh
 curl -fsSL https://sdlc-forge.com/herdr/tile.sh | sh -s -- autodiscovery     # installs the fg-discover command
-fg-discover                                          # your projects, as JSON
+fg-discover                                          # your projects, as a table
 ```
 
-Same scan, same question as the tile. `--agent=opencode` (or agy, claude, codex, gemini) picks the agent;
-`--raw` prints the folder list without asking any agent — then nothing leaves the machine.
+```
+fg-discover · projects on this machine
+
+  ✓ Scanned ~ · 42 candidate folders
+  ✓ Grouped by opencode in 48s
+
+  12 projects · most recent first
+
+  NAME          FOLDER              WHY
+  Engie         ~/engie             client, ai-foundry repos grouped
+  Mediatransport ~/mediatransport   notes, bootstrap repo included
+  …
+```
+
+While it runs you see each step (scan, then the agent grouping with a timer). `fg-discover ~/clients` scans
+another folder. `--json` prints JSON for scripts (also when the output is piped). `--agent=opencode` (or agy,
+claude, codex, gemini) picks the agent; `--raw` prints the folder list without asking any agent — then nothing
+leaves the machine.
 
 To let your agent use it, add one line to its instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`):
 

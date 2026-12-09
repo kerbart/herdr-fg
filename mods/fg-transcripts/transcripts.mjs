@@ -4,10 +4,14 @@
 //   node transcripts.mjs list [dossier]                 .vtt en attente (défaut : ~/Downloads)
 //   node transcripts.mjs import <fichier.vtt> <projet>  → projet/transcripts/AAAA-MM-JJ-nom.vtt + .md, projet/notes/
 //   node transcripts.mjs prompt resume|actions <nom>    la consigne, à lancer depuis le dossier projet
+//   node transcripts.mjs --version · node transcripts.mjs update
 // Même conversion et mêmes consignes que la tuile.
 import { readdirSync, statSync, readFileSync, writeFileSync, mkdirSync, renameSync, copyFileSync, unlinkSync, existsSync } from "node:fs";
 import { join, basename, resolve } from "node:path";
 import { homedir } from "node:os";
+// Shared helpers (copied next to this script by build.sh; ../../lib in the source tree).
+const sf = await import(new URL("./ui.mjs", import.meta.url)).catch(() => import(new URL("../../lib/ui.mjs", import.meta.url)));
+const VERSION = sf.packageVersion(new URL("./", import.meta.url));
 
 const two = (n) => String(n).padStart(2, "0");
 const day = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
@@ -43,6 +47,9 @@ const TASKS = {
 };
 const die = (m) => { console.error(m); process.exit(1); };
 const [cmd, a, b] = process.argv.slice(2);
+if (cmd === "update") sf.selfUpdate("transcripts", process.argv.slice(3));
+if (cmd === "--version" || cmd === "-v") { console.log(`fg-transcripts ${VERSION}`); process.exit(0); }
+if (cmd && cmd !== "-h" && cmd !== "--help") sf.updateNotice("transcripts", VERSION, "fg-transcripts");
 
 if (cmd === "list") {
   const dir = resolve(a ?? join(homedir(), "Downloads"));
@@ -67,6 +74,6 @@ if (cmd === "list") {
 } else if (cmd === "prompt" && TASKS[a] && b) {
   console.log(TASKS[a](b));
 } else {
-  console.log("fg-transcripts list [folder]                     .vtt files waiting (default ~/Downloads)\nfg-transcripts import <file.vtt> <project>      → project/transcripts/YYYY-MM-DD-name.vtt + .md\nfg-transcripts prompt resume|actions <name>     the instruction for your agent (run it in the project)");
+  console.log("fg-transcripts list [folder]                     .vtt files waiting (default ~/Downloads)\nfg-transcripts import <file.vtt> <project>      → project/transcripts/YYYY-MM-DD-name.vtt + .md\nfg-transcripts prompt resume|actions <name>     the instruction for your agent (run it in the project)\nfg-transcripts --version · fg-transcripts update");
   process.exit(cmd === "-h" || cmd === "--help" ? 0 : 1);
 }

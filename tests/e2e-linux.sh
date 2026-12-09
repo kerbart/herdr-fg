@@ -8,7 +8,7 @@ export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
 cd "$HOME"
 
 echo "== 1. Full install, --agent=opencode (no tty)"
-t "install.sh one-liner" "curl -fsSL $BASE/install.sh | sh -s -- --agent=opencode > /tmp/install.log 2>&1; rc=\$?; tail -25 /tmp/install.log; grep -q 'Paquet vérifié' /tmp/install.log && [ \$rc -eq 0 ]"
+t "install.sh one-liner" "curl -fsSL $BASE/install.sh | sh -s -- --agent=opencode > /tmp/install.log 2>&1; rc=\$?; tail -25 /tmp/install.log; grep -q 'installing herdr' /tmp/install.log && [ \$rc -eq 0 ]"
 cat /tmp/t.out | sed 's/^/      /' | tail -25
 t "opencode installed" "command -v opencode && opencode --version"
 t "node installed (pinned)" "node --version"

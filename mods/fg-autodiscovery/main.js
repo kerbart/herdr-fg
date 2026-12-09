@@ -1,3 +1,4 @@
+// « Detected projects » tile (UI in English)
 // Tuile « Projets détectés », sous la liste des spaces : les dossiers de ce poste
 // qui ressemblent à un projet et n'ont pas encore de space. Un clic ouvre le space ; « × » retire la proposition.
 // Détection : un balayage local (dépôts git, dossiers avec transcripts/ ou notes/), puis l'agent choisi à
@@ -29,9 +30,9 @@ find . -maxdepth 4 \\( -name Library -o -name node_modules -o -name Applications
   case "\${m##*/}" in .git) k=git ;; *) k=notes ;; esac
   t=$(stat -c %Y "$HOME/$d" 2>/dev/null || stat -f %m "$HOME/$d"); printf '%s\\t%s\\t%s\\n' $(( (now - t) / 86400 )) "$k" "$d"
 done | sort -u -t "$(printf '\\t')" -k3,3 | sort -n | head -150`;
-const ASK = `Tu aides à ranger un poste de travail. Voici des dossiers trouvés sous le dossier personnel (jours depuis la dernière modification, genre : « git » = dépôt de code, « notes » = dossier avec transcripts/ ou notes/, chemin relatif).
-Regroupe-les en projets. Règle : un projet = un seul dossier racine. Plusieurs dépôts sous un même parent (par exemple un dossier client) forment UN projet dont le dossier est ce parent. Un dossier de rangement (projets, Developer, repos, Documents…) n'est jamais un projet : chacun de ses sous-dossiers en est un. Écarte les copies, tests, téléchargements et outils sans suite. Garde au plus ${MAX} projets, les plus récents d'abord.
-N'utilise aucun outil, ne lis aucun fichier. Réponds uniquement par un tableau JSON, sans texte autour : [{"folder":"chemin relatif","name":"nom court","why":"raison en 6 mots au plus"}]
+const ASK = `You help tidy up a developer's machine. Here are folders found under the home folder (days since last change, kind: "git" = code repository, "notes" = folder with transcripts/ or notes/, relative path).
+Group them into projects. Rule: one project = one root folder. Several repositories under the same parent (for example a client folder) form ONE project whose folder is that parent. A storage folder (projects, Developer, repos, Documents…) is never a project: each of its subfolders is one. Leave out copies, tests, downloads and dead-end tools. Keep at most ${MAX} projects, most recent first.
+Use no tool, read no file. Answer only with a JSON array, no text around it, in English: [{"folder":"relative path","name":"short name","why":"reason in 6 words max"}]
 `;
 // L'agent tourne dans un dossier vide, sans navigateur : pas de session = échec, pas de fenêtre de connexion.
 const RUN = 'mkdir -p "$HOME/.cache/fg-autodiscovery" && cd "$HOME/.cache/fg-autodiscovery" && PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH" BROWSER=true exec "$@" </dev/null';
@@ -51,7 +52,7 @@ function simple(rows) {
     if (SKIP.has(p[0])) continue;
     const folder = SHELVES.has(p[0]) ? p.slice(0, 2).join("/") : p[0];
     if (SHELVES.has(folder) || out.some((o) => o.folder === folder)) continue;
-    out.push({ folder, name: folder.split("/").pop(), why: r.kind === "git" ? "dépôt de code" : "notes de projet" });
+    out.push({ folder, name: folder.split("/").pop(), why: r.kind === "git" ? "code repository" : "project notes" });
   }
   return out.slice(0, MAX);
 }
@@ -130,14 +131,14 @@ export default class FgAutodiscovery extends View {
     return h_flex().id(`fg-disc-${o.folder}`).h(30).mx(8).px(8).gap(8).flex_none().items_center().rounded(7)
       .hover((s) => s.bg(t.hover))
       .child(h_flex().id(`fg-disc-open-${o.folder}`).flex_1().min_w(0).h_full().gap(8).items_center()
-        .tooltip(`~/${o.folder}${o.why ? " · " + o.why : ""} · clic : ouvrir un space dessus`)
+        .tooltip(`~/${o.folder}${o.why ? " · " + o.why : ""} · click: open a space on it`)
         .on_click((_e, cx) => { run("space.new", { name: o.name, folder: path }); cx.notify(); })
         .child(div().text_size(12).text_color(t.accent).flex_none().child("+"))
         .child(div().text_size(12.5).font_medium().whitespace_nowrap().overflow_hidden().child(o.name))
         .child(div().flex_1().min_w(0).text_size(10.5).text_color(t.dim).whitespace_nowrap().overflow_hidden().child(o.why)))
       .child(div().id(`fg-disc-hide-${o.folder}`).px(4).flex_none().text_size(13).text_color(t.dim)
         .hover((s) => s.text_color(t.foreground))
-        .tooltip("Ne plus proposer ce dossier")
+        .tooltip("Stop suggesting this folder")
         .on_click((_e, cx) => this.hide(cx, o))
         .child("×"));
   }
@@ -147,24 +148,24 @@ export default class FgAutodiscovery extends View {
     const open = new Set(spaces().map((s) => clean(String(s.folder ?? "")).replace(home() + "/", "")));
     const shown = (this.found ?? []).filter((o) => !open.has(o.folder) && !this.ignored.includes(o.folder));
     const hidden = (this.found ?? []).filter((o) => this.ignored.includes(o.folder)).length;
-    const src = this.by === "simple" ? "sans agent" : this.by ? `par ${this.by}` : "";
+    const src = this.by === "simple" ? "no agent" : this.by ? `grouped by ${this.by}` : "";
     return v_flex().size_full().bg(t.chrome).text_color(t.foreground)
       .child(h_flex().id("fg-disc-head").h(34).px(16).gap(8).flex_none().items_center()
-        .tooltip("Clic : relancer la détection (seuls des noms de dossiers partent, vers le fournisseur de ton agent)")
+        .tooltip("Click: detect again (only folder names are sent, to your agent's provider)")
         .on_click((_e, cx) => this.detect(cx))
-        .child(div().text_size(12).text_color(t.muted).child("Projets détectés"))
+        .child(div().text_size(12).text_color(t.muted).child("Detected projects"))
         .when(Boolean(this.found), (el) => el.child(div().text_size(11).text_color(t.dim).child(String(shown.length))))
         .child(div().flex_1())
         .when(this.busy, (el) => el.child(div().text_size(11).text_color(t.dim).frames(SPIN, 90)))
         .when(!this.busy, (el) => el.child(div().text_size(12).text_color(t.dim).child("↻"))))
       .when(Boolean(this.error), (el) => el.child(div().mx(16).text_size(11).text_color(t.ansi1).child(this.error)))
-      .when(this.busy && !this.found, (el) => el.child(div().px(16).text_size(11.5).text_color(t.dim).child("Recherche des projets de ce poste…")))
-      .when(Boolean(this.found) && shown.length === 0 && !this.busy, (el) => el.child(div().px(16).text_size(11.5).text_color(t.dim).child("Rien à proposer.")))
+      .when(this.busy && !this.found, (el) => el.child(div().px(16).text_size(11.5).text_color(t.dim).child("Looking for the projects on this machine…")))
+      .when(Boolean(this.found) && shown.length === 0 && !this.busy, (el) => el.child(div().px(16).text_size(11.5).text_color(t.dim).child("Nothing to suggest.")))
       .child(v_flex().id("fg-disc-list").flex_1().min_h(0).overflow_y_scrollbar().children(shown.map((o) => this.row(t, o))))
       .when(Boolean(this.found), (el) => el.child(h_flex().flex_none().h(22).px(16).gap(6).items_center().text_size(10).font_family(MONO).text_color(t.dim)
         .child(div().child(src))
         .child(div().flex_1())
         .when(hidden > 0, (el2) => el2.child(div().id("fg-disc-restore").hover((s) => s.text_color(t.foreground))
-          .tooltip("Proposer à nouveau les dossiers retirés").on_click((_e, cx) => this.restore(cx)).child(`${hidden} retiré${hidden > 1 ? "s" : ""} · rétablir`)))));
+          .tooltip("Suggest the dismissed folders again").on_click((_e, cx) => this.restore(cx)).child(`${hidden} dismissed · restore`)))));
   }
 }

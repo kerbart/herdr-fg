@@ -1,47 +1,134 @@
 #!/bin/sh
-# fg-autodiscovery sans Herdr : propose les dossiers du poste qui ressemblent à un projet.
-#   sh discover.sh                  JSON [{folder,name,why}] regroupé par l'agent choisi
-#   sh discover.sh --agent=claude   opencode, agy, claude, codex, gemini
-#   sh discover.sh --raw            liste brute « jours<TAB>genre<TAB>chemin », sans agent (rien ne part)
-# Même balayage et même question que la tuile : seuls des chemins de dossiers partent, vers le fournisseur de l'agent.
+# fg-discover — the fg-autodiscovery tile, without Herdr: which folders on this machine look like projects.
+#   fg-discover [folder]           table of projects, grouped by your agent (folder: default ~)
+#   fg-discover --json             JSON [{folder,name,why}] on stdout (also when stdout is not a terminal)
+#   fg-discover --agent=claude     opencode, agy, claude, codex, gemini
+#   fg-discover --raw              raw « days<TAB>kind<TAB>path » list, no agent (nothing leaves the machine)
+#   fg-discover --version · fg-discover update
+# Same scan and same question as the tile: only folder paths are sent, to your agent's provider.
 set -eu
-MAX=12; AGENT=""; RAW=""
-for a in "$@"; do case "$a" in -h|--help) echo "fg-discover [--agent=opencode|agy|claude|codex|gemini] [--raw]  — projects on this machine, as JSON (--raw: folder list, no agent)"; exit 0 ;; --agent=*) AGENT=${a#--agent=} ;; --raw) RAW=1 ;; *) echo "Option inconnue : $a" >&2; exit 2 ;; esac; done
+HERE=$(cd "$(dirname "$0")" && pwd)
+# Shared helpers (copied next to this script by build.sh; ../../lib in the source tree).
+if [ -f "$HERE/ui.sh" ]; then . "$HERE/ui.sh"; else . "$HERE/../../lib/ui.sh"; fi
+VERSION=$(cat "$HERE/VERSION" 2>/dev/null || echo dev)
+MAX=12; AGENT=""; RAW=""; JSON=""; ROOT="$HOME"
+usage() {
+  cat <<'H'
+fg-discover — find the projects on this machine
+
+  Scans a folder (default: your home) for git repos and notes/ or transcripts/
+  folders, then asks your coding agent to group them into projects.
+  Only folder paths are sent to the agent's provider, never file contents.
+
+Usage
+  fg-discover [folder]            readable table
+  fg-discover --json              JSON for scripts
+  fg-discover --raw               the scan only, no agent
+  fg-discover --agent=<name>      opencode, agy, claude, codex or gemini
+  fg-discover --version           installed version
+  fg-discover update              update to the latest release
+
+In Herdr, the Autodiscovery tile shows the same list: one click opens a space.
+H
+}
+case "${1:-}" in
+  update) shift; ui_init always; ui_self_update autodiscovery "$@"; exit $? ;;
+  -v|--version) echo "fg-discover $VERSION"; exit 0 ;;
+esac
+for a in "$@"; do case "$a" in
+  -h|--help) usage; exit 0 ;;
+  --agent=*) AGENT=${a#--agent=} ;;
+  --raw) RAW=1 ;;
+  --json) JSON=1 ;;
+  -*) echo "Unknown option: $a (try fg-discover --help)" >&2; exit 2 ;;
+  *) ROOT=$(cd "$a" 2>/dev/null && pwd) || { echo "No such folder: $a" >&2; exit 2; } ;;
+esac; done
+[ -t 1 ] || JSON=1
 [ -n "$AGENT" ] || AGENT=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/herdr-fg/agent" 2>/dev/null || true)
 
+# Colours and progress only for a human on a terminal.
+if [ -z "$JSON" ] && [ -z "$RAW" ] && [ -t 2 ]; then UI=1; B=$(printf '\033[1m'); D=$(printf '\033[2m'); O=$(printf '\033[38;5;202m'); G=$(printf '\033[32m'); R=$(printf '\033[0m'); else UI=""; B=""; D=""; O=""; G=""; R=""; fi
+say() { [ -n "$UI" ] && printf '%s\n' "$*" >&2 || true; }
+case "$ROOT" in "$HOME") SHOWN="~" ;; "$HOME"/*) SHOWN="~/${ROOT#"$HOME"/}" ;; *) SHOWN=$ROOT ;; esac
+
+ui_init; ui_update_notice autodiscovery "$VERSION" fg-discover
+say ""; say "${O}${B}fg-discover${R} ${D}· projects on this machine${R}"; say ""
+say "  ${D}…${R} Scanning ${B}$SHOWN${R} for git repos, notes/ and transcripts/"
 scan() {
-  cd "$HOME" || exit 1; now=$(date +%s)
+  cd "$ROOT" || exit 1; now=$(date +%s)
   find . -maxdepth 4 \( -name Library -o -name node_modules -o -name Applications -o -name Music -o -name Pictures -o -name Movies -o -name Public -o -name Documents -o -name Desktop -o -name Downloads -o -path './.*' \) -prune -o -type d \( -name .git -o -name transcripts -o -name notes \) -print 2>/dev/null | while read -r m; do
     d=${m%/*}; d=${d#./}; [ -n "$d" ] && [ "$d" != "." ] || continue
     case "${m##*/}" in .git) k=git ;; *) k=notes ;; esac
-    t=$(stat -c %Y "$HOME/$d" 2>/dev/null || stat -f %m "$HOME/$d"); printf '%s\t%s\t%s\n' $(( (now - t) / 86400 )) "$k" "$d"
+    t=$(stat -c %Y "$ROOT/$d" 2>/dev/null || stat -f %m "$ROOT/$d"); printf '%s\t%s\t%s\n' $(( (now - t) / 86400 )) "$k" "$d"
   done | sort -u -t "$(printf '\t')" -k3,3 | sort -n | head -150
 }
 rows=$(scan)
 [ -n "$RAW" ] && { printf '%s\n' "$rows"; exit 0; }
-[ -n "$rows" ] || { echo "[]"; exit 0; }
+n=$(printf '%s' "$rows" | grep -c . || true)
+[ -n "$UI" ] && printf '\033[1A\033[2K' >&2
+say "  ${G}✓${R} Scanned ${B}$SHOWN${R} ${D}· $n candidate folders${R}"
+[ "$n" -gt 0 ] || { [ -n "$JSON" ] && echo "[]"; say ""; say "  Nothing that looks like a project under $SHOWN."; say ""; exit 0; }
 
-ask="Tu aides à ranger un poste de travail. Voici des dossiers trouvés sous le dossier personnel (jours depuis la dernière modification, genre : « git » = dépôt de code, « notes » = dossier avec transcripts/ ou notes/, chemin relatif).
-Regroupe-les en projets. Règle : un projet = un seul dossier racine. Plusieurs dépôts sous un même parent (par exemple un dossier client) forment UN projet dont le dossier est ce parent. Un dossier de rangement (projets, Developer, repos, Documents…) n'est jamais un projet : chacun de ses sous-dossiers en est un. Écarte les copies, tests, téléchargements et outils sans suite. Garde au plus $MAX projets, les plus récents d'abord.
-N'utilise aucun outil, ne lis aucun fichier. Réponds uniquement par un tableau JSON, sans texte autour : [{\"folder\":\"chemin relatif\",\"name\":\"nom court\",\"why\":\"raison en 6 mots au plus\"}]
+ask="You help tidy up a developer's machine. Here are folders found under $SHOWN (days since last change, kind: \"git\" = code repository, \"notes\" = folder with transcripts/ or notes/, relative path).
+Group them into projects. Rule: one project = one root folder. Several repositories under the same parent (for example a client folder) form ONE project whose folder is that parent. A storage folder (projects, Developer, repos, Documents…) is never a project: each of its subfolders is one. Leave out copies, tests, downloads and dead-end tools. Keep at most $MAX projects, most recent first.
+Use no tool, read no file. Answer only with a JSON array, no text around it, in English: [{\"folder\":\"relative path\",\"name\":\"short name\",\"why\":\"reason in 6 words max\"}]
 $rows"
 
-# Chaque agent en « une question, une réponse », sans outil, dans un dossier vide, sans navigateur.
+# Each agent as « one question, one answer », no tools, in an empty folder, no browser.
 PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"; export PATH BROWSER=true
 mkdir -p "$HOME/.cache/fg-autodiscovery"; cd "$HOME/.cache/fg-autodiscovery"
+tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT INT TERM
+json=""; by=""; seen=" "; t0=$(date +%s)
 for a in $AGENT opencode agy claude codex gemini; do
+  case "$seen" in *" $a "*) continue ;; esac; seen="$seen$a "
   command -v "$a" >/dev/null 2>&1 || continue
   case "$a" in
-    opencode) out=$(opencode run "$ask" </dev/null 2>/dev/null) ;;
-    agy) out=$(agy -p --mode plan "$ask" </dev/null 2>/dev/null) ;;
-    claude) out=$(claude -p --tools "" "$ask" </dev/null 2>/dev/null) ;;
-    codex) out=$(codex exec --skip-git-repo-check --sandbox read-only "$ask" </dev/null 2>/dev/null) ;;
-    gemini) out=$(gemini -p "$ask" </dev/null 2>/dev/null) ;;
+    opencode) set -- opencode run "$ask" ;;
+    agy) set -- agy -p --mode plan "$ask" ;;
+    claude) set -- claude -p --tools "" "$ask" ;;
+    codex) set -- codex exec --skip-git-repo-check --sandbox read-only "$ask" ;;
+    gemini) set -- gemini -p "$ask" ;;
     *) continue ;;
-  esac || continue
-  json=$(printf '%s' "$out" | tr '\n' ' ' | sed -n 's/.*\(\[ *{.*} *\]\).*/\1/p; s/.*\(\[ *\]\).*/\1/p' | head -1)
-  [ -n "$json" ] && { printf '%s\n' "$json"; echo "(regroupé par $a)" >&2; exit 0; }
+  esac
+  "$@" </dev/null >"$tmp" 2>/dev/null & pid=$!
+  if [ -n "$UI" ]; then
+    i=0; s0=$(date +%s)
+    while kill -0 "$pid" 2>/dev/null; do
+      case $((i % 10)) in 0) c=⠋;; 1) c=⠙;; 2) c=⠹;; 3) c=⠸;; 4) c=⠼;; 5) c=⠴;; 6) c=⠦;; 7) c=⠧;; 8) c=⠇;; *) c=⠏;; esac
+      printf '\r\033[2K  %s%s%s Asking %s%s%s to group them into projects %s%ss%s' "$O" "$c" "$R" "$B" "$a" "$R" "$D" "$(( $(date +%s) - s0 ))" "$R" >&2
+      i=$((i + 1)); sleep 0.1
+    done
+    printf '\r\033[2K' >&2
+  fi
+  wait "$pid" || { say "  ${D}✗ $a did not answer, trying the next agent${R}"; continue; }
+  json=$(tr '\n' ' ' <"$tmp" | sed -n 's/.*\(\[ *{.*} *\]\).*/\1/p; s/.*\(\[ *\]\).*/\1/p' | head -1)
+  [ -n "$json" ] && { by=$a; break; }
+  say "  ${D}✗ $a gave no usable answer, trying the next agent${R}"
 done
-# Pas d'agent utilisable : regroupement simple, un projet par dossier trouvé.
-printf '%s\n' "$rows" | head -$MAX | awk -F'\t' 'BEGIN{printf "["} {n=split($3,p,"/"); printf "%s{\"folder\":\"%s\",\"name\":\"%s\",\"why\":\"%s\"}", (NR>1?",":""), $3, p[n], $2} END{print "]"}'
-echo "(regroupement simple : aucun agent n'a répondu)" >&2
+if [ -n "$json" ]; then
+  say "  ${G}✓${R} Grouped by ${B}$by${R} ${D}in $(( $(date +%s) - t0 ))s${R}"
+else
+  # No usable agent: simple grouping, one project per folder found.
+  json=$(printf '%s\n' "$rows" | head -$MAX | awk -F'\t' 'BEGIN{printf "["} {n=split($3,p,"/"); printf "%s{\"folder\":\"%s\",\"name\":\"%s\",\"why\":\"%s\"}", (NR>1?",":""), $3, p[n], ($2=="git"?"code repository":"project notes")} END{print "]"}')
+  say "  ${D}!${R} No agent answered: one project per folder found"
+fi
+
+[ -n "$JSON" ] && { printf '%s\n' "$json"; exit 0; }
+
+# Readable table: one object per line, then name / folder / why.
+printf '%s' "$json" | sed 's/},[[:space:]]*{/}\n{/g' | awk -v root="$SHOWN" -v B="$B" -v D="$D" -v O="$O" -v R="$R" '
+  function f(k,   s) { s = $0; if (!match(s, "\"" k "\"[[:space:]]*:[[:space:]]*\"[^\"]*\"")) return ""; s = substr(s, RSTART, RLENGTH); sub(/^"[^"]*"[[:space:]]*:[[:space:]]*"/, "", s); sub(/"$/, "", s); return s }
+  { nm[NR] = f("name"); fo[NR] = (root == "~" ? "~/" : root "/") f("folder"); wh[NR] = f("why")
+    if (length(nm[NR]) > wn) wn = length(nm[NR]); if (length(fo[NR]) > wf) wf = length(fo[NR]) }
+  END {
+    if (NR == 0 || (NR == 1 && nm[1] == "")) { print "\n  No project found.\n"; exit }
+    if (wn < 4) wn = 4; if (wf < 6) wf = 6
+    printf "\n  %s%d project%s%s %s· most recent first%s\n\n", B, NR, (NR > 1 ? "s" : ""), R, D, R
+    printf "  %s%-" wn "s   %-" wf "s   %s%s\n", D, "NAME", "FOLDER", "WHY", R
+    for (i = 1; i <= NR; i++) printf "  %s%-" wn "s%s   %-" wf "s   %s%s%s\n", B, nm[i], R, fo[i], D, wh[i], R
+  }'
+say ""
+say "  ${D}Next:${R} open one in Herdr from the ${B}Autodiscovery${R} tile, or ${B}cd${R} into it and run ${B}lmstfy${R}."
+if [ -n "$by" ]; then to="$by's provider"; else to="no agent"; fi
+say "  ${D}Only folder paths were sent to $to, never file contents. JSON: fg-discover --json${R}"
+say ""
