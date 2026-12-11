@@ -1,0 +1,79 @@
+  /* ---- hero demo (animated terminal) ---- */
+  .demo{--soft:#c9c9ce;--ok:#7fbf8a;--claude:#d77757;--cdx:#5fc4d0;--ease:cubic-bezier(.65,0,.35,1);--line:rgba(255,255,255,.1);
+    font-family:var(--mono);margin:8px 0 26px;min-height:calc(clamp(380px,52svh,440px) + 44px);
+    display:flex;flex-direction:column;justify-content:center}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+  
+
+  /* terminal window: invisible during the intro, fades in when the wordmark shrinks */
+  .demo .term{border:1px solid transparent;border-radius:12px;background:transparent;
+    transition:border-color .81s var(--ease),background .81s var(--ease),box-shadow .81s var(--ease)}
+  .demo .term.on{border-color:var(--line);background:#0f0f12;box-shadow:0 24px 60px -20px rgba(0,0,0,.8)}
+  .demo .bar{display:flex;align-items:center;gap:7px;padding:10px 14px;border-bottom:1px solid transparent;
+    color:var(--mut);font-size:12px;letter-spacing:.03em;opacity:0;transition:opacity .81s var(--ease),border-color .81s var(--ease)}
+  .demo .term.on .bar{opacity:1;border-color:var(--line)}
+  .demo .bar i{width:10px;height:10px;border-radius:50%;background:#2c2c31;flex:none}
+  .demo .bar span{flex:1;text-align:center;margin-right:51px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .demo .screen{padding:14px 16px 16px;min-height:0;transition:min-height .81s var(--ease),opacity .225s ease;
+    font-size:clamp(11.5px,1.55vw,14px);line-height:1.7;color:var(--soft)}
+  .demo .term.on .screen{min-height:clamp(380px,52svh,440px)}
+  .demo .screen.fade{opacity:0}
+
+  /* prompt line: plain inline flow, so it wraps like a real terminal (cursor follows the last char) */
+  .demo .dprompt{--fs:clamp(84px,17vw,200px);min-height:calc(var(--fs) * 1.15);
+    transition:min-height .81s var(--ease);overflow-wrap:anywhere}
+  .demo .dprompt.dsmall{--fs:clamp(14px,2.4vw,22px)}
+  .demo .ps,.demo .head,.demo .args,.demo .cursor{font-size:var(--fs);transition:font-size .81s var(--ease),opacity .135s ease}
+  .demo .ps{display:none;color:var(--ok);font-family:var(--mono)}
+  .demo .head{font-family:var(--sans);font-weight:800;letter-spacing:-.025em;line-height:1.2;color:var(--fg)}
+  .demo .head b{color:var(--accent);font-weight:inherit}
+  .demo .dprompt.mono .ps{display:inline}
+  .demo .dprompt.mono .head{font-family:var(--mono);font-weight:500;letter-spacing:0}
+  .demo .dprompt.dip .head,.demo .dprompt.dip .cursor{opacity:0}
+  .demo .args{font-family:var(--mono);color:var(--soft);white-space:pre-wrap;line-height:1.2}
+  .demo .args:not(:empty)::before{content:" "}
+  .demo .args .q{color:var(--accent)}
+  .demo .cursor{display:inline-block;width:.55em;height:.085em;margin-left:.08em;background:var(--accent);
+    transform:translateY(.09em);animation:blink 0.954s steps(1) infinite}
+  .demo .typing .cursor{animation:none}
+  @keyframes blink{50%{opacity:0}}
+
+  .demo .out{margin-top:14px}
+  .demo .ln{opacity:0;transform:translateY(4px);transition:opacity .252s ease,transform .252s ease;white-space:pre-wrap;word-break:break-word}
+  .demo .ln.in{opacity:1;transform:none}
+  .demo .out.gone .ln{opacity:0;transition:opacity .135s ease}
+  .demo .a{color:var(--accent)} .demo .m{color:var(--mut)} .demo .w{color:var(--fg)} .demo .g{color:var(--ok)}
+  .demo .gap{display:block;height:.55em}
+
+  /* agent TUIs */
+  .demo .agent{display:none}
+  .demo .agent.on{display:block}
+  .demo .sh.off{display:none}
+  .demo .tbox{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:2px 0 12px}
+  .demo .log{min-height:1em}
+  .demo .log .ln{padding-left:2ch;text-indent:-2ch}   /* hanging indent when a line wraps */
+  .demo .bcur{display:inline-block;width:.6em;height:1.15em;vertical-align:-.2em;background:var(--soft);margin-left:1px}
+  .demo .bcur.blink{animation:blink 0.954s steps(1) infinite}
+
+  /* Claude Code look: orange welcome box, ● tool bullets, ⎿ results, rounded input box */
+  .demo .cc .welcome{border-color:var(--claude)}
+  .demo .cc .o{color:var(--claude)}
+  .demo .cc .input{border-color:#4a4a50;margin:14px 0 2px}
+  .demo .cc .dot-ok{color:#4eba65}
+  .demo .cc .user{color:var(--mut)}
+  .demo .cc .user b{font-weight:400;color:var(--soft)}
+
+  /* Codex CLI look: >_ header, › user turns on a raised band, • Called / └ results, cyan accents */
+  .demo .cx .head2 b{color:var(--fg)}
+  .demo .cx .c{color:var(--cdx)}
+  .demo .cx .user{background:#1b1b20;margin:0 -16px;padding:2px 16px}
+  .demo .cx .input{background:#1b1b20;margin:14px -16px 2px;padding:6px 16px}
+  .demo .cx .bold{color:var(--fg);font-weight:600}
+  .demo .shimmer{animation:shim 1.08s ease-in-out infinite}
+  @keyframes shim{50%{opacity:.45}}
+
+
+  @media (max-width:520px){ .demo .screen{padding:12px 12px 14px} .demo .cx .user,.demo .cx .input{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px} }
+  @media (prefers-reduced-motion:reduce){.demo .cursor,.demo .bcur.blink,.demo .shimmer{animation:none}.demo .ln{transition:none}}

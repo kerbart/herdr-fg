@@ -78,7 +78,7 @@ TOOLS = {
    page="/herdr/modules/", mod=None, repo=FG, src=FG, lang="Shell, JavaScript", cmd=None,
    short="The Herdr layout that brings them together, with the agent you choose.",
    desc="One command sets up Herdr as a workspace for the coding agent you choose (OpenCode, Claude Code, Codex, agy, Gemini CLI) with ctxq, lmstfy and the SDLC Forge tiles. Local, MIT."),
- "ctxq": dict(name="ctxq", long="ctxq, a local knowledge index for AI agents", accent="#3DDC6E", icon="/assets/ctxq-192.png",
+ "ctxq": dict(name="ctxq", long="ctxq, a local knowledge index for AI agents", accent="#e8b84a", theme="ctxq-demo", icon="/assets/ctxq-192.png",
    page="/ctxq/", mod="fg-ctxq", repo="https://github.com/kerbart/ctxq", src="https://github.com/kerbart/ctxq", lang="Rust", cmd="ctxq",
    home="https://ctxq.dev", short="Docs, inventories and code, indexed for agents. Sourced passages over MCP.",
    h1="Ask the index, get the line.",
@@ -88,7 +88,30 @@ TOOLS = {
            ("Docs, inventories, code", "Markdown, Word, PowerPoint, Excel, PDF, .vtt transcripts, Docker / systemd / ports inventories, and a code graph."),
            ("Every agent", "<code>ctxq setup</code> registers the MCP server with Claude Code, Codex, OpenCode, Copilot, Cursor and more."),
            ("Offline first", "BM25 always on; plug Ollama or any OpenAI-compatible server for hybrid search. One SQLite file next to the project.")],
-   usage="cd ~/projects/acme\nctxq index        # first indexing\nctxq setup        # MCP for the agents found + AGENTS.md\nctxq search \"where is payment handled?\""),
+   usage="cd ~/projects/acme\nctxq index        # first indexing\nctxq setup        # MCP for the agents found + AGENTS.md\nctxq search \"where is payment handled?\"",
+   bench=dict(
+     h2="Measured against no index, and against the other local search tools.",
+     lead="Same French questions, same agents, same metrics. Four real workspaces: two client codebases (anonymised), a personal project and La Suite docs, a public open-source repository. Search tools run with their default settings; ctxq with the Nemotron-3-Embed 1B embedding model on a local Ollama.",
+     rows=[("Workspace", "ctxq", "ck", "codesearch"),
+           ("Client B2B monorepo, docs-heavy (2,800 files)", "0.48", "0.13", "0.03"),
+           ("La Suite docs, public, English code (1,860 files)", "0.82", "0.13", "0.09"),
+           ("Personal TypeScript project, French docs (160 files)", "0.96", "0.57", "0.17")],
+     caption="Search alone: mean reciprocal rank of the right file (1 = always first), questions asked in French.",
+     series=[("ctxq", "#e8b84a"), ("ck", "#9a9aa2"), ("codesearch", "#62626b")],
+     duels=[  # small multiples: (title, better, unit, max, [(label, value, display, color)])
+       ("Claude Code · right source", "higher is better", "of 22 questions", 22,
+        [("without ctxq", 19, "19 / 22", "#62626b"), ("with ctxq", 22, "22 / 22", "#e8b84a")]),
+       ("Claude Code · tool calls", "lower is better", "per question", 5,
+        [("without ctxq", 4.5, "4.5", "#62626b"), ("with ctxq", 3.0, "3.0", "#e8b84a")]),
+       ("Claude Code · cost", "lower is better", "USD per question, API price", 0.2,
+        [("without ctxq", 0.165, "$0.165", "#62626b"), ("with ctxq", 0.118, "$0.118", "#e8b84a")]),
+       ("Copilot CLI · credits", "lower is better", "AI units per question", 8,
+        [("without ctxq", 7.3, "7.3", "#62626b"), ("with ctxq", 4.7, "4.7", "#e8b84a")]),
+       ("Indexing 2,800 files", "lower is better", "hours, same workspace", 4,
+        [("ck (CPU only)", 3.87, "3 h 52", "#9a9aa2"), ("ctxq (network GPU)", 1.0, "≈ 1 h", "#e8b84a")])],
+     model_note="Why the gap: ck and codesearch ship English embedding models only. ctxq plugs any model, which is what makes French questions on English code work.",
+     note="Honest reading: a good agent already greps well, and finds the source most of the time without any index. ctxq pays off on cost, on the number of calls, and on the vague or paraphrased questions where grep has nothing to grep for. Method, questions and raw results: <a href=\"https://github.com/kerbart/ctxq\">kerbart/ctxq</a>. Measured on 2026-12-10, next release.")),
+
  "lmstfy": dict(name="lmstfy", long="lmstfy, let me setup that for you", accent="#5B8CFF", icon="/assets/lmstfy-192.png",
    page="/lmstfy/", mod="fg-lmstfy", repo="https://github.com/kerbart/lmstfy", src="https://github.com/kerbart/lmstfy", lang="JavaScript (Node.js)", cmd="lmstfy",
    short="Detects a repo's tools and wires them to your agent.",
@@ -199,13 +222,13 @@ def footer():
 <span>Tools: {tools} · <a href="/herdr/modules/">all tiles</a></span>
 <span>GitHub: {gh} · <a href="https://ctxq.dev">ctxq.dev</a> · <a href="/llms.txt">llms.txt</a></span></div></footer>"""
 
-CSS = """@font-face{font-family:"Lexend Deca";src:url(/assets/fonts/LexendDeca-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
-@font-face{font-family:"Lexend Deca";src:url(/assets/fonts/LexendDeca-SemiBold.ttf) format("truetype");font-weight:600;font-display:swap}
-@font-face{font-family:"Lexend Deca";src:url(/assets/fonts/LexendDeca-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
-@font-face{font-family:"Roboto";src:url(/assets/fonts/Roboto-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
-@font-face{font-family:"Roboto";src:url(/assets/fonts/Roboto-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
-@font-face{font-family:"Roboto Mono";src:url(/assets/fonts/RobotoMono-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
-@font-face{font-family:"Roboto Mono";src:url(/assets/fonts/RobotoMono-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
+CSS = """@font-face{font-family:"Lexend Deca";src:url(/assets/fonts/LexendDeca-Regular.woff2) format("woff2"),url(/assets/fonts/LexendDeca-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Lexend Deca";src:url(/assets/fonts/LexendDeca-SemiBold.woff2) format("woff2"),url(/assets/fonts/LexendDeca-SemiBold.ttf) format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"Lexend Deca";src:url(/assets/fonts/LexendDeca-Bold.woff2) format("woff2"),url(/assets/fonts/LexendDeca-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:"Roboto";src:url(/assets/fonts/Roboto-Regular.woff2) format("woff2"),url(/assets/fonts/Roboto-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Roboto";src:url(/assets/fonts/Roboto-Medium.woff2) format("woff2"),url(/assets/fonts/Roboto-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/assets/fonts/RobotoMono-Medium.woff2) format("woff2"),url(/assets/fonts/RobotoMono-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/assets/fonts/RobotoMono-Bold.woff2) format("woff2"),url(/assets/fonts/RobotoMono-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
 :root{--sans:"Roboto",Helvetica,Arial,sans-serif;--head:"Lexend Deca",Helvetica,Arial,sans-serif;--mono:"Roboto Mono","Courier New",monospace;
 --pad:7vw;--ink:#1C1C1E;--ink-soft:#4A4A4C;--bg:#F6F6F6;--card:#fff;--border:#E3E3E6;--dark:#1C1C1E;--dark-soft:#B9B9C0;--dark-border:#3A3A3C;--term:#0E0E10;--fg:#F25C1F}
 *{box-sizing:border-box;margin:0}html{scroll-behavior:smooth;overflow-x:clip}
@@ -295,7 +318,100 @@ CSS += """
 footer .inner{flex-direction:column;gap:8px}
 @media (max-width:900px){.fam,.pts{grid-template-columns:minmax(0,1fr)}.use{font-size:12px}}"""
 
-def page(title, accent, active, body, desc, path, image, alt, graph, label="Herdr tiles", label_href="/herdr/modules/"):
+BENCH_CSS = """
+.bx-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:4vh;font:500 13px var(--mono);color:var(--dark-soft)}
+.bx-legend span{display:inline-flex;align-items:center;gap:8px}.bx-legend i{width:12px;height:12px;border-radius:3px;background:var(--c)}
+.bx-chart{margin-top:2.4vh;max-width:880px}
+.bx-ws{margin-top:22px}.bx-ws>p{font:500 13.5px var(--sans);color:var(--ink);margin-bottom:8px}
+.bx-row{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:12px;height:16px;margin-top:2px}
+.bx-row>small{font:500 12px var(--mono);color:var(--dark-soft);text-align:right}
+.bx-track{position:relative;height:100%;background-image:linear-gradient(to right,var(--dark-border) 1px,transparent 1px);background-size:25% 100%;border-left:1px solid #3a3a3f}
+.bx-bar{position:absolute;left:0;top:1px;bottom:1px;width:var(--w);background:var(--c);border-radius:0 4px 4px 0;outline:none;cursor:default;
+ transform-origin:left;transform:scaleX(0);transition:transform .9s cubic-bezier(.22,1,.36,1) calc(var(--i) * 70ms),filter .15s}
+.bx-bar:hover,.bx-bar:focus-visible{filter:brightness(1.18);box-shadow:0 0 0 2px var(--dark)}
+.bx-val{position:absolute;top:50%;left:calc(var(--w) + 8px);transform:translateY(-50%);font:600 12.5px var(--mono);color:var(--ink);white-space:nowrap;
+ opacity:0;transition:opacity .4s ease calc(var(--i) * 70ms + .55s)}
+.bx-in .bx-bar{transform:scaleX(1)}.bx-in .bx-val{opacity:1}
+.bx-axis{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;margin-top:8px}
+.bx-chart .bx-track,.bx-axis div{margin-right:48px}
+.bx-axis div{display:flex;justify-content:space-between;font:500 11px var(--mono);color:var(--dark-soft);font-variant-numeric:tabular-nums}
+.bx-cap{font:500 12.5px var(--mono);color:var(--dark-soft);margin-top:14px;max-width:880px}
+.bx-duels{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:5vh}
+.bx-duel{border:1px solid var(--dark-border);border-radius:14px;padding:18px 18px 16px;background:rgba(255,255,255,.015)}
+.bx-duel h3{font:700 16px var(--head);color:var(--ink)}.bx-duel>small{display:block;font:500 12px var(--mono);color:var(--dark-soft);margin:4px 0 14px}
+.bx-duel .bx-row{grid-template-columns:minmax(0,1fr);height:auto;gap:4px;margin-top:10px}
+.bx-duel .bx-row>small{text-align:left}
+.bx-duel .bx-track{height:16px;background:none;border-left:1px solid #3a3a3f;margin-right:64px}
+.bx-tip{position:fixed;z-index:60;pointer-events:none;background:#16161a;border:1px solid var(--dark-border);border-radius:8px;padding:7px 10px;
+ font:500 12px var(--mono);color:var(--dark-soft);opacity:0;transition:opacity .12s;max-width:260px}
+.bx-tip b{display:block;font:700 14px var(--mono);color:var(--ink)}.bx-tip.on{opacity:1}
+details.bx-table{margin-top:3vh;max-width:880px;font:500 13px var(--mono);color:var(--dark-soft)}
+details.bx-table summary{cursor:pointer;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.bx-bar,.bx-val{transition:none}}
+@media (max-width:600px){.bx-row{grid-template-columns:72px minmax(0,1fr)}.bx-axis{grid-template-columns:72px minmax(0,1fr)}}
+"""
+
+BENCH_JS = """<script>(() => {
+const tip = document.createElement('div'); tip.className = 'bx-tip'; document.body.appendChild(tip);
+const show = (bar, x, y) => { tip.replaceChildren(); const b = document.createElement('b'); b.textContent = bar.dataset.v;
+  tip.append(b, document.createTextNode(bar.dataset.s + ' · ' + bar.dataset.k)); tip.classList.add('on');
+  const r = tip.getBoundingClientRect(); tip.style.left = Math.min(x + 14, innerWidth - r.width - 8) + 'px'; tip.style.top = (y - r.height - 12) + 'px'; };
+document.querySelectorAll('.bx-bar').forEach(bar => {
+  bar.addEventListener('pointermove', e => show(bar, e.clientX, e.clientY));
+  bar.addEventListener('pointerleave', () => tip.classList.remove('on'));
+  bar.addEventListener('focus', () => { const r = bar.getBoundingClientRect(); show(bar, r.right, r.top); });
+  bar.addEventListener('blur', () => tip.classList.remove('on'));
+});
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('bx-in'); io.unobserve(e.target); } }), { threshold: .35 });
+document.querySelectorAll('.bx-anim').forEach(el => io.observe(el));
+if (location.search.includes('still')) document.querySelectorAll('.bx-anim').forEach(el => el.classList.add('bx-in'));
+})();</script>"""
+
+def bench_section(b):
+    """Benchmark band: grouped bars (search alone), small multiples (agents), table view. Bars grow on scroll."""
+    e = html.escape
+    color = dict(b["series"])
+    head_row, *body = b["rows"]
+    def bar(i, w, c, label, series, cat):
+        return (f'<span class="bx-bar" tabindex="0" style="--w:{w:.1f}%;--c:{c};--i:{i}" data-v="{e(label)}" data-s="{e(series)}" data-k="{e(cat)}" '
+                f'aria-label="{e(series)}, {e(cat)}: {e(label)}"></span><span class="bx-val" style="--w:{w:.1f}%;--i:{i}">{e(label)}</span>')
+    i, groups = 0, ""
+    for r in body:
+        rows = ""
+        for name, v in zip(head_row[1:], r[1:]):
+            rows += f'<div class="bx-row"><small>{e(name)}</small><div class="bx-track">{bar(i, float(v) * 100, color[name], v, name, r[0])}</div></div>'
+            i += 1
+        groups += f'<div class="bx-ws"><p>{e(r[0])}</p>{rows}</div>'
+    axis = '<div class="bx-axis"><span></span><div>' + "".join(f"<span>{t}</span>" for t in ("0", "0.25", "0.5", "0.75", "1")) + "</div></div>"
+    legend = '<div class="bx-legend" aria-hidden="true">' + "".join(f'<span style="--c:{c}"><i></i>{e(n)}</span>' for n, c in b["series"]) + "</div>"
+    duels = ""
+    for title, better, unit, mx, pairs in b["duels"]:
+        rows = "".join(f'<div class="bx-row"><small>{e(lab)}</small><div class="bx-track">{bar(j, min(v / mx, 1) * 100, c, disp, lab, title)}</div></div>'
+                       for j, (lab, v, disp, c) in enumerate(pairs))
+        duels += f'<div class="bx-duel bx-anim"><h3>{e(title)}</h3><small>{e(unit)} · {e(better)}</small>{rows}</div>'
+    th = "".join(f"<th>{e(c)}</th>" for c in head_row)
+    tr = "".join("<tr>" + "".join(f"<td>{e(c)}</td>" for c in r) + "</tr>" for r in body)
+    tr2 = "".join(f"<tr><td>{e(t)}</td><td>{e(p[0][0])}: {e(p[0][2])}</td><td>{e(p[1][0])}: {e(p[1][2])}</td></tr>" for t, _, _, _, p in b["duels"])
+    return f"""<style>{BENCH_CSS}</style><section class="band dark" id="bench"><div class="inner"><p class="eyebrow" style="color:var(--fg)">Benchmark</p>
+<h2>{e(b["h2"])}</h2><p class="lead" style="color:var(--dark-soft)">{e(b["lead"])}</p>
+{legend}<div class="bx-chart bx-anim" role="group" aria-label="{e(b["caption"])}">{groups}{axis}</div>
+<p class="bx-cap">{e(b["caption"])}</p>
+<div class="bx-duels">{duels}</div>
+<p class="alt" style="color:var(--dark-soft);margin-top:3vh">{e(b["model_note"])}</p>
+<details class="bx-table"><summary>Table view</summary><table><tr>{th}</tr>{tr}</table><table><tr><th>Measure</th><th>Before</th><th>After</th></tr>{tr2}</table></details>
+<p class="alt" style="color:var(--dark-soft)">{b["note"]}</p></div></section>{BENCH_JS}"""
+
+def theme_css(theme):
+    """Per-tool look (e.g. ctxq keeps the palette and animated terminal of ctxq.app): tools/<theme>/*.css."""
+    if not theme: return ""
+    d = os.path.join(HERE, "tools", theme)
+    return "".join(open(os.path.join(d, f)).read() for f in ("demo.css", "theme.css") if os.path.exists(os.path.join(d, f)))
+
+def theme_part(theme, name):
+    f = os.path.join(HERE, "tools", theme, name)
+    return open(f).read() if theme and os.path.exists(f) else ""
+
+def page(title, accent, active, body, desc, path, image, alt, graph, label="Herdr tiles", label_href="/herdr/modules/", theme=""):
     if active in TOOLS or active == "tools":
         nav = "".join(f'<a href="{d["page"]}"{" class=on" if t == active else ""}>{html.escape(d["name"] if t != "herdr" else "Herdr")}</a>' for t, d in TOOLS.items())
     else:
@@ -306,8 +422,8 @@ def page(title, accent, active, body, desc, path, image, alt, graph, label="Herd
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 {head(title, desc, path, image, alt, graph)}
 <meta name="theme-color" content="#1C1C1E"><link rel="icon" href="/assets/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<style>{CSS}</style></head>
-<body style="--a:{accent}"><div class="topline"></div>
+<style>{CSS}{theme_css(theme)}</style></head>
+<body style="--a:{accent}"{f' class="t-{active}"' if theme else ""}><div class="topline"></div>
 <header class="site"><div class="inner"><span class="brand"><a href="/" style="text-decoration:none" aria-label="SDLC Forge home"><b class="wm">sdlc<em>forge</em></b></a><i></i><a class="sec" href="{label_href}">{label}</a></span>
 <nav class="links" aria-label="SDLC Forge">{nav}</nav></div></header>
 <main>
@@ -398,7 +514,15 @@ for t, d in TOOLS.items():
     alt = (f'with its Herdr tile: <code>{html.escape(install(t, "--herdr"))}</code>' if t != "brand"
            else f'or the whole layout: <code>{html.escape(install("herdr"))}</code>')
     chips = "".join(f"<span>{html.escape(c)}</span>" for c in mod["chips"] + [x for x in ["macOS · Linux", "no sudo", "MIT"] if not any(x[:5] in c for c in mod["chips"])])
-    hero = f"""<section class="band hero"><div class="inner grid"><div>
+    if d.get("theme"):
+        hero = f"""<section class="band hero"><div class="inner">
+<div class="hicon">{icon(d, 64)}<p class="eyebrow" style="margin:0">SDLC Forge · {html.escape(d["name"])}</p></div>
+{theme_part(d["theme"], "demo.html")}
+<h1>{html.escape(d["h1"])}</h1><p class="lead">{html.escape(d["lead"])}</p>
+{cmdbox(hero_cmd)}
+<p class="alt">{alt}</p><p class="vers">latest: {html.escape(v)} · running the command again updates</p><div class="chips">{chips}</div></div></section>"""
+    else:
+        hero = f"""<section class="band hero"><div class="inner grid"><div>
 <div class="hicon">{icon(d, 64)}<p class="eyebrow" style="margin:0">SDLC Forge · {html.escape(d["name"])}</p></div>
 <h1>{html.escape(d["h1"])}</h1><p class="lead">{html.escape(d["lead"])}</p>
 {cmdbox(hero_cmd)}
@@ -408,6 +532,7 @@ for t, d in TOOLS.items():
     use = f'<pre class="use"><code>{html.escape(d["usage"])}</code></pre>' if d["usage"] else ""
     what = f"""<section class="band light"><div class="inner"><p class="eyebrow">What it does</p><h2>{html.escape(d["short"])}</h2>
 <div class="pts">{pts}</div>{use}</div></section>"""
+    bench = bench_section(d["bench"]) if d.get("bench") else ""
     gh = "the source" if d["repo"] == FG else f"kerbart/{t}"
     ways = [(f"/herdr/modules/{d['mod']}/", "MANUAL", "The full manual", f"The {d['mod']} tile page: with the layout, the tile alone, without Herdr, uninstall."),
             (d["src"], "GITHUB", f"{'Source' if d['repo'] == FG else 'kerbart/' + t} on GitHub", f"Read {gh}, open an issue, follow the releases. MIT licensed."),
@@ -420,5 +545,5 @@ for t, d in TOOLS.items():
     graph = [ORG] + app_ld(t, SITE + path) + [crumbs(("SDLC Forge", "/"), (d["name"], path))]
     os.makedirs(os.path.join(ROOT, t), exist_ok=True)
     open(os.path.join(ROOT, t, "index.html"), "w").write(
-        page(title, d["accent"], t, hero + what + more, d["desc"], path, og_image(t), f"{d['name']}: {d['h1']}", graph, label="Tools", label_href="/#pieces"))
+        page(title, d["accent"], t, hero + what + bench + more + theme_part(d.get("theme", ""), "demo.js"), d["desc"], path, og_image(t), f"{d['name']}: {d['h1']}", graph, label="Tools", label_href="/#pieces", theme=d.get("theme", "")))
 print(f"{len(MODS)} tile pages + index → {OUT}/modules · {len(TOOLS) - 1} tool pages → {ROOT}/<tool>/")
