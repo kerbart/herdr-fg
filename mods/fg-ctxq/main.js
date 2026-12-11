@@ -65,8 +65,9 @@ export default class FgCtxq extends View {
     cx.spawn(async (cx) => {
       const on = machine ?? undefined;
       const s = { installed: false, machine };
-      // ctxq s'installe dans ~/.local/bin : on l'essaie aussi quand le PATH ne l'a pas encore.
-      for (const bin of ["ctxq", ...(machine ? [] : [`${home()}/.local/bin/ctxq`])]) {
+      // ctxq s'installe dans ~/.local/bin ; un ctxq déjà là peut venir de Homebrew ou de cargo, hors du PATH de Herdr.
+      const extra = [`${home()}/.local/bin/ctxq`, "/opt/homebrew/bin/ctxq", "/usr/local/bin/ctxq", `${home()}/.cargo/bin/ctxq`];
+      for (const bin of ["ctxq", ...(machine ? [] : extra)]) {
         try {
           const v = await exec(bin, ["--version"], { on, timeout: 8000 });
           if (v.code === 0) { s.installed = true; s.bin = bin; s.version = (v.stdout.split("\n")[0] || "").replace(/^ctxq\s*v?/, "").split(" ")[0]; break; }

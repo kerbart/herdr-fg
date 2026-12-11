@@ -27,7 +27,8 @@ cmp -s "$HERE/lib/update-chip.js" "$LMSTFY/mod/lmstfy/update-chip.js" || echo "!
 cp "$HERE/lib/update-chip.js" "$tmp/herdr-fg/vendor/lmstfy/mod/lmstfy/update-chip.js"
 cp "$HERE/lib/ui.sh" "$tmp/herdr-fg/mods/fg-autodiscovery/ui.sh"
 for m in fg-burn fg-transcripts; do cp "$HERE/lib/ui.mjs" "$tmp/herdr-fg/mods/$m/ui.mjs"; done
-for m in "$tmp/herdr-fg/mods"/*/; do [ "$(basename "$m")" = fg-dock ] || cp "$HERE/lib/update-chip.js" "$m/update-chip.js"; done
+# fg-dock et fg-agents n'existent qu'avec le layout : pas de pastille de mise à jour à elles.
+for m in "$tmp/herdr-fg/mods"/*/; do case "$(basename "$m")" in fg-dock|fg-agents) ;; *) cp "$HERE/lib/update-chip.js" "$m/update-chip.js" ;; esac; done
 LV=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$LMSTFY/package.json" | head -n 1)
 find "$tmp/herdr-fg" \( -name .DS_Store -o -name __pycache__ -o -name .git \) -prune -exec rm -rf {} +
 sums() { find . -type f ! -name MANIFEST.sha256 | LC_ALL=C sort | sed 's|^\./||' | while IFS= read -r f; do printf '%s  %s\n' "$(sha "$f")" "$f"; done; }

@@ -18,6 +18,8 @@ curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh
 - **Left**, under the spaces: **Projects detected** suggests the folders on your machine that look like a project
   and have no space yet. One click opens the space.
 - **Right**:
+  - **Agents** — the coding agents installed on this machine, one chip each; yours comes first. One click opens it
+    in a new tab.
   - **lmstfy** — the tools the active repository uses (tickets, CI, docs…) and what is left to wire for the agent.
   - **Transcripts** — downloaded Teams `.vtt` files wait here; file them into a project, then let your agent write
     the minutes or the action list.
@@ -44,11 +46,14 @@ The agents already on the machine are offered first (the first one is the defaul
 source, any provider), then **agy**. The choice is kept in `~/.config/herdr-fg/agent`. Then, without further questions:
 
 1. **Node.js** if missing (≥ 22, pinned, checksum-verified, in `~/.local`).
-2. **The agent** if missing (its official installer), **ctxq**, and **lmstfy**, wired to the agent over MCP.
+2. **The agent** if missing (its official installer), **ctxq** and **lmstfy**, both wired to the agent over MCP. A
+   ctxq already installed is kept as is, binary and index; one older than 3.0 is upgraded.
 3. **Terminal style** (oh-my-zsh + powerlevel10k), only if the terminal is not customised already.
 4. **The layout**: themes, tiles, the agent in Herdr's “+” menu.
 5. **Herdr** if missing ([its official installer](https://herdr.dev/download/): `~/Applications`, no `sudo`), then it
    opens on the layout, when there is a screen to open it on (not over SSH without a desktop session, not in CI).
+   On a first launch, your agent opens in a space, in the folder you ran the install from (your home folder: a space
+   named “Accueil”).
 
 You sign in to the agent the first time you open it, with its provider. Nothing is replaced without `--force`.
 Log: `~/Library/Logs/herdr-fg/install.log` (macOS), `~/.local/state/herdr-fg/install.log` (Linux).
@@ -76,6 +81,7 @@ this layout, or alone in a layout of yours) or **without Herdr**, next to Claude
 
 | Tile | Without Herdr | Page |
 |---|---|---|
+| Agents | — | [mods/fg-agents](mods/fg-agents/README.md) |
 | Projects detected | `discover.sh` | [mods/fg-autodiscovery](mods/fg-autodiscovery/README.md) · [web](https://sdlc-forge.com/herdr/modules/fg-autodiscovery/) |
 | Burn | `burn.mjs` | [mods/fg-burn](mods/fg-burn/README.md) · [web](https://sdlc-forge.com/herdr/modules/fg-burn/) |
 | Transcripts | `transcripts.mjs` | [mods/fg-transcripts](mods/fg-transcripts/README.md) · [web](https://sdlc-forge.com/herdr/modules/fg-transcripts/) |

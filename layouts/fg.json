@@ -464,6 +464,11 @@
             "props": {
               "blocks": [
                 {
+                  "id": "fg-agents",
+                  "label": "agents",
+                  "tip": "la tuile Agents"
+                },
+                {
                   "id": "fg-lmstfy",
                   "label": "lmstfy",
                   "tip": "la tuile lmstfy"
@@ -488,6 +493,16 @@
           },
           "size": {
             "px": 34
+          }
+        },
+        {
+          "id": "fg-agents",
+          "type": "block",
+          "size": {
+            "px": 76
+          },
+          "content": {
+            "mod": "fg-agents"
           }
         },
         {

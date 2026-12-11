@@ -10,12 +10,14 @@
 # Une seule question : quel agent utiliser. Un agent déjà présent est proposé en premier ; sinon OpenCode.
 # Relançable : ne refait que ce qui manque.
 set -eu
+START=$PWD                      # dossier d'où l'installation est lancée : l'agent s'y ouvre à la fin
 SRC=$(cd "$(dirname "$0")" && pwd)
 . "$SRC/ui.sh"
 DST=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/herdr-fg"
 BIN="$HOME/.local/bin"
 NODE_VERSION=v24.23.0           # épinglé : vérifié par sa somme SHA-256
+CTXQ_MIN=3.0.0                  # sortie JSON de « ctxq status » lue par la tuile ctxq
 FORCE=""; AGENTS=1; SHELLSTYLE=1; HERDR=1; FAILED=""; AGENT=""
 for a in "$@"; do case "$a" in
   --verify) exec sh "$SRC/verify.sh" ;; --verify-online) exec sh "$SRC/verify.sh" --online ;;
@@ -108,29 +110,39 @@ if [ -n "$AGENTS" ]; then
     run "OpenCode 2 (remplace OpenCode 1)" agent_install opencode || fail "OpenCode 2"; hash -r 2>/dev/null || true
   elif command -v "$AGENT" >/dev/null 2>&1; then skip "$AGENT déjà là"
   else run "$AGENT" agent_install "$AGENT" || fail "$AGENT"; hash -r 2>/dev/null || true; fi
-  if command -v ctxq >/dev/null 2>&1; then skip "ctxq déjà là"
-  else run "ctxq (index du projet pour l'agent)" sh -c 'curl -fsSL https://ctxq.dev/install.sh | sh' || fail "ctxq"; fi
+  # Un ctxq déjà là est gardé (même binaire, index intact) ; trop ancien pour les tuiles, il est mis à niveau.
+  ctxq_ver() { ctxq --version 2>/dev/null | sed -n 's/^ctxq v*\([0-9][0-9.]*\).*/\1/p' | head -n 1; }
+  ctxq_old() { v=$(ctxq_ver); [ -z "$v" ] && return 0; [ "$(printf '%s\n%s\n' "$CTXQ_MIN" "$v" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)" != "$CTXQ_MIN" ]; }
+  if command -v ctxq >/dev/null 2>&1 && ! ctxq_old; then skip "ctxq $(ctxq_ver) déjà là"
+  elif command -v ctxq >/dev/null 2>&1; then
+    run "ctxq mis à niveau ($(ctxq_ver) → la dernière ; ton index est gardé)" sh -c 'curl -fsSL https://ctxq.dev/install.sh | sh' || fail "ctxq"; hash -r 2>/dev/null || true
+  else run "ctxq (index du projet pour l'agent)" sh -c 'curl -fsSL https://ctxq.dev/install.sh | sh' || fail "ctxq"; hash -r 2>/dev/null || true; fi
   # lmstfy est livré dans le paquet (vendor/lmstfy) : copié dans ~/.local/share/lmstfy, il pose son CLI ; sa tuile
   # Herdr est posée avec le layout (mods/fg-lmstfy). Après l'agent, pour que celui-ci soit branché en MCP.
   mkdir -p "$DST"
   # Le MCP n'est branché qu'à l'agent choisi : l'installeur de lmstfy vise aussi d'autres agents, qui peuvent attendre une connexion.
   install_lmstfy() { L="$HOME/.local/share/lmstfy"; rm -rf "${L:?}" && mkdir -p "$L" && cp -R "$SRC/vendor/lmstfy/." "$L/" && sh "$L/install.sh" --no-mcp --no-mod </dev/null; }
-  mcp_lmstfy() {
-    lb=$(command -v lmstfy)
+  # mcp_add <nom> <commande> <argument> : branche un serveur MCP (lancé dans le dossier de l'agent) sur l'agent choisi.
+  mcp_add() {
+    lb=$(command -v lmstfy); c=$(command -v "$2")
     case "$AGENT" in
       # OpenCode 2 garde sa config dans un service en arrière-plan : reload pour qu'il voie le MCP tout de suite.
-      opencode) "$lb" opencode-mcp lmstfy -- "$lb" mcp && { opencode reload || true; } ;;
-      claude) claude mcp get lmstfy || claude mcp add --scope user lmstfy -- "$lb" mcp ;;
-      codex) codex mcp add lmstfy -- "$lb" mcp ;;
-      gemini) gemini mcp add -s user lmstfy "$lb" mcp ;;
-      agy) agy mcp add lmstfy "$lb" mcp ;;
-    esac </dev/null
+      opencode) "$lb" opencode-mcp "$1" -- "$c" "$3" && { opencode reload || true; } ;;
+      claude) claude mcp get "$1" || claude mcp add --scope user "$1" -- "$c" "$3" ;;
+      codex) codex mcp get "$1" || codex mcp add "$1" -- "$c" "$3" ;;
+      gemini) gemini mcp add -s user "$1" "$c" "$3" ;;
+      agy) agy mcp add "$1" "$c" "$3" ;;
+    esac </dev/null >/dev/null 2>&1
   }
   if command -v lmstfy >/dev/null 2>&1 && [ -z "$FORCE" ]; then skip "lmstfy déjà là"
   elif [ -f "$SRC/vendor/lmstfy/install.sh" ]; then run "lmstfy (outillage du dépôt)" install_lmstfy || fail "lmstfy"; hash -r 2>/dev/null || true
   else warn "lmstfy absent du paquet (lancer build.sh) : étape sautée"; fi
   # Relancé à chaque fois (sans effet si déjà fait) : changer d'agent avec --force le branche aussi.
-  if command -v lmstfy >/dev/null 2>&1 && command -v "$AGENT" >/dev/null 2>&1; then run "MCP lmstfy → $AGENT" mcp_lmstfy || fail "MCP lmstfy"; fi
+  # « ctxq setup » ne connaît pas OpenCode, et ne branche que les agents déjà installés quand ctxq l'a été : on le fait ici.
+  if command -v lmstfy >/dev/null 2>&1 && command -v "$AGENT" >/dev/null 2>&1; then
+    run "MCP lmstfy → $AGENT" mcp_add lmstfy lmstfy mcp || fail "MCP lmstfy"
+    if command -v ctxq >/dev/null 2>&1; then run "MCP ctxq → $AGENT" mcp_add ctxq ctxq mcp || fail "MCP ctxq"; fi
+  fi
 fi
 
 # ── 4. Style du terminal ─────────────────────────────────────────────────────────────────────────
@@ -143,7 +155,7 @@ put() { # put <chemin relatif>
   if [ -e "$DST/$1" ] && [ -z "$FORCE" ]; then kept=$((kept + 1)); log "déjà là, laissé : $1"; return; fi
   mkdir -p "$(dirname "$DST/$1")"; rm -rf "${DST:?}/${1:?}"; cp -R "$SRC/$1" "$DST/$1"; n=$((n + 1)); log "installé : $1"
 }
-for f in themes/fg-dark.json themes/fg-light.json mods/fg-brand mods/fg-autodiscovery mods/fg-ctxq mods/fg-burn mods/fg-transcripts mods/fg-lmstfy mods/fg-dock layouts/fg.json; do [ -e "$SRC/$f" ] && put "$f"; done
+for f in themes/fg-dark.json themes/fg-light.json mods/fg-brand mods/fg-autodiscovery mods/fg-agents mods/fg-ctxq mods/fg-burn mods/fg-transcripts mods/fg-lmstfy mods/fg-dock layouts/fg.json; do [ -e "$SRC/$f" ] && put "$f"; done
 # Herdr jamais lancé : on lui indique le layout à afficher et que l'accueil (machines distantes…) est déjà vu.
 [ -e "$DST/shared.json" ] || printf '%s\n' '{"layout":"fg","workspace.panels":["files","changes"],"frame.welcomed":"finished"}' > "$DST/shared.json"
 ok "thèmes clair et sombre, tuiles, layout ($n posés$( [ "$kept" -gt 0 ] && echo ", $kept déjà là : --force pour remplacer"))"
@@ -191,10 +203,17 @@ if [ -n "$HERDR" ] && command -v herdr-app >/dev/null 2>&1; then
     t=0; until herdr-app status >/dev/null 2>&1 || [ $t -ge 30 ]; do sleep 1; t=$((t + 1)); done
   fi
   if herdr-app status >/dev/null 2>&1; then
-    for m in fg-brand fg-autodiscovery fg-ctxq fg-burn fg-transcripts fg-lmstfy fg-dock; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
+    for m in fg-brand fg-autodiscovery fg-agents fg-ctxq fg-burn fg-transcripts fg-lmstfy fg-dock; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
     herdr-app do overlay.close --id frame-welcome >/dev/null 2>&1 || true
     herdr-app do layout.switch '{"name":"fg"}' >/dev/null 2>&1 || true
     ok "Herdr ouvert sur le layout « SDLC Forge » (ctrl-shift-L pour en changer)"
+    # Premier lancement (aucun space) : l'agent choisi s'ouvre, dans le dossier d'où l'installation a été lancée.
+    a=$( [ -n "$AGENTS" ] && command -v "$AGENT" 2>/dev/null || true )
+    if [ -n "$a" ] && herdr-app ls 2>/dev/null | tr -d ' \n' | grep -q '"spaces":\[\]'; then
+      dir=$START; case "$dir" in "$HOME"|/|"") dir=$HOME; name=Accueil ;; *) name=$(basename "$dir") ;; esac
+      j=$(node -e 'console.log(JSON.stringify({name:process.argv[1],folder:process.argv[2],argv:[process.argv[3]],focus:true}))' "$name" "$dir" "$a")
+      if herdr-app do space.new "$j" >/dev/null 2>&1; then ok "$AGENT ouvert dans le space « $name » ($dir)"; fi
+    fi
   elif [ -z "$GUI" ]; then
     note "Pas de session graphique : ouvre Herdr depuis tes apps (ou herdr-app), il démarre sur ce layout."
   else
@@ -207,5 +226,5 @@ if [ -n "$FAILED" ]; then
   warn "Terminé, sauf : $FAILED. Relance la même commande une fois corrigé (journal : $LOG)."
   exit 1
 fi
-printf '  %s▍%s %sPrêt.%s %s\n' "$R" "$N" "$B" "$N" "$( [ -n "$AGENTS" ] && echo "Dans Herdr, lance $AGENT depuis le menu « + » : à sa première ouverture, il te demande de te connecter." || echo "Ouvre Herdr." )"
+printf '  %s▍%s %sPrêt.%s %s\n' "$R" "$N" "$B" "$N" "$( [ -n "$AGENTS" ] && echo "Dans Herdr, $AGENT est ouvert (sinon : tuile AGENTS à droite, ou menu « + ») : à sa première ouverture, il te demande de te connecter." || echo "Ouvre Herdr." )"
 if [ -n "$AGENTS" ]; then printf '  %sNouveaux terminaux : %s, ctxq et lmstfy sont dans le PATH. Changer d'"'"'agent : ./install.sh --force%s\n\n' "$D" "$AGENT" "$N"; fi
