@@ -1,5 +1,5 @@
 // Tuile « Burn » : l'énergie et le CO₂ estimés des agents de ce poste, sur 24 h ou 7 jours.
-// Les tokens viennent de probe.mjs (lecture seule des relevés locaux de Claude Code, Codex, OpenCode).
+// Les tokens viennent de probe.mjs (lecture seule des relevés locaux de Claude Code, Codex, OpenCode, Copilot, Grok, agy).
 // Estimation, pas une mesure : coefficients par millier de tokens, surchargeables dans les props du bloc :
 //   { "wh_out": 1.0, "wh_in": 0.1, "wh_cache": 0.005, "g_per_kwh": 350, "l_per_kwh": 1.8 }
 // D'un coup d'œil : énergie, CO₂e et eau toujours affichés ; un équivalent concret (téléphone, voiture, ampoule)
@@ -121,7 +121,7 @@ export default class FgBurn extends View {
 
   // Qui consomme : une barre partagée entre agents, et sa légende.
   split(t, rows, total) {
-    const colors = [t.accent, t.ansi4, t.ansi2, t.ansi3, t.ansi5];
+    const colors = [t.accent, t.ansi4, t.ansi2, t.ansi3, t.ansi5, t.ansi6];
     const c = (k) => colors[k % colors.length];
     return v_flex().gap(5).w_full()
       .child(h_flex().h(6).w_full().rounded(3).overflow_hidden().bg(t.surface)

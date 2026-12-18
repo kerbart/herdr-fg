@@ -13,8 +13,9 @@ Energy, water and CO₂e **estimated** for the agents on this machine, over 24 h
 - **24 h · 7 d** switch in the header. Click **BURN** to measure again.
 
 **How**: `probe.mjs` (Node, read-only) reads local usage logs every 10 minutes, and as soon as an agent finishes a response: `~/.claude/projects/*/*.jsonl`
-(Claude Code), `~/.codex/sessions` (Codex), `opencode stats --json` (OpenCode 2; the text table of OpenCode 1). agy and Gemini CLI keep no local usage log:
-they are listed, not counted.
+(Claude Code), `~/.codex/sessions` (Codex), `opencode stats --json` (OpenCode 2; the text table of OpenCode 1),
+`~/.copilot/session-state/*/events.jsonl` (GitHub Copilot CLI), `~/.grok/sessions/*/*/usage.json` (Grok CLI) and
+`~/.gemini/antigravity-cli/conversations/*.db` (agy, the Antigravity CLI; read with `node:sqlite`, or `sqlite3` on older Node).
 
 **What leaves the machine**: nothing. No token or credential is read.
 
