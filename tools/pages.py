@@ -77,13 +77,13 @@ TOOLS = {
  "herdr": dict(name="Herdr layout", long="herdr-fg, the Herdr layout for SDLC Forge", accent="#F25C1F", icon="/assets/favicon.png",
    page="/herdr/modules/", mod=None, repo=FG, src=FG, lang="Shell, JavaScript", cmd=None,
    short="The Herdr layout that brings them together, with the agent you choose.",
-   desc="One command sets up Herdr as a workspace for the coding agent you choose (OpenCode, Claude Code, Codex, agy, Gemini CLI) with ctxq, lmstfy and the SDLC Forge tiles. Local, MIT."),
+   desc="One command sets up Herdr as a workspace for your coding agent (Claude Code, Codex, OpenCode, Gemini CLI) with ctxq, lmstfy and the SDLC Forge tiles. MIT."),
  "ctxq": dict(name="ctxq", long="ctxq, a local knowledge index for AI agents", accent="#e8b84a", theme="ctxq-demo", icon="/assets/ctxq-192.png",
    page="/ctxq/", mod="fg-ctxq", repo="https://github.com/kerbart/ctxq", src="https://github.com/kerbart/ctxq", lang="Rust", cmd="ctxq",
-   home="https://ctxq.dev", short="Docs, inventories and code, indexed for agents. Sourced passages over MCP.",
+   short="Docs, inventories and code, indexed for agents. Sourced passages over MCP.",
    h1="Ask the index, get the line.",
    lead="ctxq indexes your docs, Office files, PDFs, meeting transcripts, live inventories and code, then hands your coding agent small sourced passages over MCP instead of whole files. One Rust binary, local first.",
-   desc="ctxq indexes docs, Office files, PDFs, live inventories and code for your coding agent: short sourced passages over MCP. One Rust binary for macOS and Linux, MIT.",
+   desc="ctxq indexes docs, Office files, PDFs and code for your coding agent and answers with short sourced passages over MCP. One Rust binary, macOS and Linux.",
    points=[("Sourced answers", "Each passage comes with its file and line range: the agent cites instead of guessing."),
            ("Docs, inventories, code", "Markdown, Word, PowerPoint, Excel, PDF, .vtt transcripts, Docker / systemd / ports inventories, and a code graph."),
            ("Every agent", "<code>ctxq setup</code> registers the MCP server with Claude Code, Codex, OpenCode, Copilot, Cursor and more."),
@@ -117,7 +117,7 @@ TOOLS = {
    short="Detects a repo's tools and wires them to your agent.",
    h1="Day one on a project, without the setup day.",
    lead="lmstfy reads a repository (remotes, CI, docs, ticket keys, dependencies), finds the tools the team uses (Jira, GitLab, Confluence, Sentry, Figma…) and wires your coding agent to them over MCP, asking before every step.",
-   desc="lmstfy detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires Claude Code, Codex, OpenCode, agy or Gemini CLI to them over MCP. MIT.",
+   desc="lmstfy detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires Claude Code, Codex or Gemini CLI to them over MCP. MIT.",
    points=[("Read-only detection", "<code>lmstfy detect</code> reads the repo and the machine in about a second. No token is read."),
            ("A recipe by your agent", "<code>lmstfy recipe</code> lets your CLI agent settle ambiguities and write <code>.lmstfy/recipe.json</code>."),
            ("Asks before acting", "<code>lmstfy apply</code> runs the recipe step by step: Y run · n skip · q stop."),
@@ -128,7 +128,7 @@ TOOLS = {
    short="Finds the projects on your machine and opens them as Herdr spaces.",
    h1="Your projects, found on their own.",
    lead="fg-discover scans your home folder for git repositories and folders with transcripts or notes, and your agent groups them into projects. In Herdr, one click opens each one as a space.",
-   desc="Autodiscovery (fg-discover) finds the projects on your machine (git repos, transcripts, notes) and opens them as Herdr spaces. Only folder paths leave the machine. MIT.",
+   desc="Autodiscovery (fg-discover) finds the projects on your machine (git repos, transcripts, notes) and opens them as Herdr spaces. Local, MIT.",
    points=[("Only paths leave", "Folder paths relative to your home go to the agent's provider. Never file content."),
            ("Any agent, or none", "The agent chosen at install groups folders into projects; without one, a simple grouping by folder."),
            ("Works without Herdr", "<code>fg-discover</code> prints the projects as a table, or <code>--json</code> for a script.")],
@@ -138,7 +138,7 @@ TOOLS = {
    short="Estimated energy, water and CO₂e of your agents.",
    h1="See what your agents burn.",
    lead="fg-burn reads the local usage logs of Claude Code, Codex, OpenCode, Copilot, Grok and agy and estimates the energy, water and CO₂e behind your tokens, over 24 hours or 7 days. Nothing leaves the machine.",
-   desc="Burn (fg-burn) estimates the energy, water and CO₂e of Claude Code, Codex, OpenCode, Copilot, Grok and agy from local usage logs. A Herdr tile or a CLI. Nothing leaves the machine. MIT.",
+   desc="Burn (fg-burn) estimates the energy, water and CO₂e of your coding agents (Claude Code, Codex, Copilot…) from local usage logs. Herdr tile or CLI. MIT.",
    points=[("Nothing leaves the machine", "Reads local logs only; no token or credential is read."),
            ("Energy · water · CO₂e", "Three figures, a concrete equivalent (phone charges, km by car) and who burns what."),
            ("Six agents", "Claude Code, Codex, OpenCode, GitHub Copilot CLI, Grok CLI and agy, each read from its own local log.")],
@@ -148,7 +148,7 @@ TOOLS = {
    short="Files Teams transcripts into your projects; your agent writes the minutes.",
    h1="From the meeting to the minutes.",
    lead="fg-transcripts files downloaded Teams transcripts (.vtt) into the right project as markdown that ctxq indexes, then your agent writes the minutes or the action list, without making anything up.",
-   desc="Transcripts (fg-transcripts) files Teams .vtt transcripts into your projects as markdown, then your coding agent writes the minutes and actions. Herdr tile or CLI. MIT.",
+   desc="Transcripts (fg-transcripts) files Teams .vtt transcripts into your projects as markdown; your coding agent writes the minutes and actions. MIT.",
    points=[("Filing stays local", "Filing a transcript sends nothing anywhere: one speaker turn per paragraph, in <code>transcripts/</code>."),
            ("Teams .vtt → markdown", "Indexed by ctxq: your agent can quote who said what."),
            ("Minutes by your agent", "Minutes in <code>notes/&lt;name&gt;.md</code>, actions in <code>notes/&lt;name&gt;-actions.md</code>.")],
@@ -220,7 +220,7 @@ def footer():
     gh = " · ".join(f'<a href="https://github.com/kerbart/{r}">{r}</a>' for r in ("herdr-fg", "ctxq", "lmstfy"))
     return f"""<footer><div class="inner"><span><a href="/">SDLC Forge</a> · open-source tools (MIT), made by devs for devs</span>
 <span>Tools: {tools} · <a href="/herdr/modules/">all tiles</a></span>
-<span>GitHub: {gh} · <a href="https://ctxq.dev">ctxq.dev</a> · <a href="/llms.txt">llms.txt</a></span></div></footer>"""
+<span>GitHub: {gh} · <a href="/llms.txt">llms.txt</a></span></div></footer>"""
 
 CSS = """@font-face{font-family:"Lexend Deca";src:url(/assets/fonts/LexendDeca-Regular.woff2) format("woff2"),url(/assets/fonts/LexendDeca-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:"Lexend Deca";src:url(/assets/fonts/LexendDeca-SemiBold.woff2) format("woff2"),url(/assets/fonts/LexendDeca-SemiBold.ttf) format("truetype");font-weight:600;font-display:swap}
@@ -474,7 +474,7 @@ for m, d in MODS.items():
 <a href="{d["src"]}">source on GitHub</a><a href="https://github.com/kerbart/herdr-fg/releases">GitHub releases</a>
 <a href="/herdr/modules/">all tiles</a><a href="/">SDLC Forge home</a></div></div></section>"""
     title = f"{d['name']} tile for Herdr · {d['h1'].rstrip('.')}"
-    desc = f"{tag}. The {m} tile for Herdr: with the SDLC Forge layout, alone, or without Herdr."
+    desc = f"{tag.rstrip('.')}. The {m} tile for Herdr: with the SDLC Forge layout, alone, or without Herdr."
     path = f"/herdr/modules/{m}/"
     graph = [ORG, {"@type": "WebPage", "@id": SITE + path, "url": SITE + path, "name": title, "description": desc,
                    "isPartOf": {"@id": f"{SITE}/#website"}, "about": {"@id": f"{SITE}{td['page']}#app"}},

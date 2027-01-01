@@ -25,7 +25,7 @@ curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh
     the minutes or the action list.
   - **Burn** — estimated energy, CO₂e and water of your agents over 24 h or 7 days, at a glance, with one concrete
     equivalent at a time (phone charges, car kilometres, LED hours) and each agent's share.
-  - **ctxq** — the [ctxq](https://ctxq.dev) index of the active project, kept in sync.
+  - **ctxq** — the [ctxq](https://sdlc-forge.com/ctxq/) index of the active project, kept in sync.
   - Under the header, **one chip per tile** shows or hides it; the choice survives a restart. Transcripts is hidden
     by default.
 
@@ -120,7 +120,7 @@ make the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
 
 | | Tool | What it does |
 |---|---|---|
-| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://sdlc-forge.com/ctxq/) · [GitHub](https://github.com/kerbart/ctxq) · [ctxq.dev](https://ctxq.dev) | Indexes docs, live inventories and code; agents ask over MCP and get short, sourced passages |
+| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://sdlc-forge.com/ctxq/) · [GitHub](https://github.com/kerbart/ctxq) | Indexes docs, live inventories and code; agents ask over MCP and get short, sourced passages |
 | <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://sdlc-forge.com/lmstfy/) · [GitHub](https://github.com/kerbart/lmstfy) | Detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires them to the agent |
 | <img src="https://sdlc-forge.com/assets/burn-192.png" width="28" alt=""> | [**Burn**](https://sdlc-forge.com/burn/) · [source](https://github.com/kerbart/herdr-fg/tree/main/mods/fg-burn) | Estimated energy, water and CO₂e of your agents, read from local logs |
 | <img src="https://sdlc-forge.com/assets/favicon.png" width="28" alt=""> | [**herdr-fg**](https://sdlc-forge.com/herdr/modules/) · [GitHub](https://github.com/kerbart/herdr-fg) | The [Herdr](https://herdr.dev) layout that brings them together, with the agent you choose |
