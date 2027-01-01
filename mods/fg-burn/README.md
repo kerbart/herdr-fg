@@ -27,6 +27,13 @@ Energy, water and CO₂e **estimated** for the agents on this machine, over 24 h
 
 These are orders of magnitude, not a measurement: providers do not publish actual consumption.
 
+**Background** (block prop): `"transparent": true` leaves the tile without a background, so the layout's image or color
+shows through. Off by default.
+
+```json
+{ "id": "fg-burn", "type": "block", "size": { "px": 180 }, "content": { "mod": "fg-burn", "props": { "transparent": true } } }
+```
+
 ## In Herdr, with the SDLC Forge layout
 
 The full install sets the tile up, already placed, with the other tiles and the agent of your choice:

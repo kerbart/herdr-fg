@@ -2,12 +2,13 @@
 // Les tokens viennent de probe.mjs (lecture seule des relevés locaux de Claude Code, Codex, OpenCode, Copilot, Grok, agy).
 // Estimation, pas une mesure : coefficients par millier de tokens, surchargeables dans les props du bloc :
 //   { "wh_out": 1.0, "wh_in": 0.1, "wh_cache": 0.005, "g_per_kwh": 350, "l_per_kwh": 1.8 }
+// Et { "transparent": true } : pas de fond, l'image ou la couleur du layout se voit derrière la tuile.
 // D'un coup d'œil : énergie, CO₂e et eau toujours affichés ; un équivalent concret (téléphone, voiture, ampoule)
 // qui change toutes les 8 s (clic : le suivant) ; la part de chaque agent sur une barre partagée.
 // Ordres de grandeur publics (Epoch AI, EcoLogits) : la génération coûte ~10× la lecture, le cache ~20× moins encore.
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { exec, appHome, theme, checking, agents } from "herdr";
+import { exec, appHome, theme, checking, agents, props } from "herdr";
 import { updateChip, tileVersion, tileCommand } from "./update-chip.js";
 
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
@@ -29,8 +30,8 @@ const duration = (h) => h >= 10 ? `${Math.round(h)} h` : h >= 1 ? `${fr(h)} h` :
 const charge = (n) => n >= 2 ? `${Math.round(n)} charges de téléphone` : n >= 1 ? `${fr(n)} charge de téléphone` : `${Math.max(1, Math.round(n * 100))} % d'une charge de téléphone`;
 
 export default class FgBurn extends View {
-  init(props, cx) {
-    this.k = { wh_out: 1.0, wh_in: 0.1, wh_cache: 0.005, g_per_kwh: 350, l_per_kwh: 1.8, ...(props ?? {}) };
+  init(_props, cx) {
+    this.k = { wh_out: 1.0, wh_in: 0.1, wh_cache: 0.005, g_per_kwh: 350, l_per_kwh: 1.8, ...(props() ?? {}) };
     this.view = 0;
     this.data = null;
     this.week = true;
@@ -137,7 +138,7 @@ export default class FgBurn extends View {
     const seg = (id, label, on, cx_) => div().id(id).px(7).h(20).flex().items_center().rounded(5).text_size(10.5).font_family(MONO)
       .text_color(on ? t.foreground : t.dim).when(on, (el) => el.bg(t.surface)).hover((s) => s.text_color(t.foreground))
       .on_click((_e, cx) => { if (this.week !== cx_) { this.week = cx_; cx.notify(); } }).child(label);
-    return v_flex().size_full().bg(t.chrome).text_color(t.foreground)
+    return v_flex().size_full().when(this.k.transparent !== true, (el) => el.bg(t.chrome)).text_color(t.foreground)
       .child(h_flex().id("fg-burn-head").h(38).px(14).gap(8).flex_none().items_center()
         .child(image("mods/fg-burn/icon.png").w(16).h(16).flex_none())
         .child(div().id("burn-title").text_size(10.5).font_family(MONO).font_semibold().text_color(t.accent)
