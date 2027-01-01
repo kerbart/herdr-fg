@@ -37,6 +37,8 @@ Use no tool, read no file. Answer only with a JSON array, no text around it, in 
 `;
 // L'agent tourne dans un dossier vide, sans navigateur : pas de session = échec, pas de fenêtre de connexion.
 const RUN = 'mkdir -p "$HOME/.cache/fg-autodiscovery" && cd "$HOME/.cache/fg-autodiscovery" && PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH" BROWSER=true exec "$@" </dev/null';
+// Le premier agent présent, quand aucun n'a été choisi à l'installation.
+const FIRST = 'PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"; for a in "$@"; do command -v "$a" >/dev/null 2>&1 && { echo "$a"; exit 0; }; done; true';
 const EXIST = 'cd "$HOME" && for d in "$@"; do [ -d "$d" ] && printf "%s\\n" "$d"; done; true';
 // Dossiers qui ne sont que des rangements : le projet est un cran plus bas.
 const SHELVES = new Set(["projets", "projects", "Developer", "repos", "dev", "src", "code", "work", "Documents", "Desktop", "git", "labs"]);
@@ -61,6 +63,7 @@ function simple(rows) {
 export default class FgAutodiscovery extends View {
   init(_props, cx) {
     this.file = `${appHome()}/fg-autodiscovery.json`;
+    this.disk = null;    // contenu du fichier à la dernière lecture ou écriture
     this.found = null;   // [{ folder, name, why }], chemins relatifs au dossier personnel
     this.ignored = [];
     this.by = null;      // nom de l'agent, ou "simple"
@@ -71,7 +74,8 @@ export default class FgAutodiscovery extends View {
     this.up.poll(cx);
     cx.spawn(async (cx) => {
       try {
-        const j = JSON.parse(await readTextFile(this.file));
+        this.disk = await readTextFile(this.file);
+        const j = JSON.parse(this.disk);
         this.found = Array.isArray(j.found) ? j.found : null;
         this.ignored = Array.isArray(j.ignored) ? j.ignored : [];
         this.by = j.by ?? null;
@@ -82,18 +86,43 @@ export default class FgAutodiscovery extends View {
     cx.timer.every(5000, (cx) => cx.notify()); // un space ouvert ou fermé ailleurs change la liste
   }
 
-  save() { return writeTextFile(this.file, JSON.stringify({ found: this.found, ignored: this.ignored, by: this.by }, null, 2) + "\n", null).catch(() => {}); }
+  // writeTextFile n'écrase un fichier que si on lui donne son contenu actuel (null = création seulement) : on garde le
+  // dernier contenu connu, et on le relit s'il a changé entre-temps. Une sauvegarde à la fois.
+  // `change` est réappliqué à l'état relu : deux fenêtres qui écartent chacune un projet gardent les deux.
+  save(cx, change) {
+    change(this);
+    this.pending = (this.pending ?? 0) + 1;
+    this.saving = (this.saving ?? Promise.resolve()).then(async () => {
+      let st = null, failed = null;
+      for (let i = 0; i < 5; i++) {
+        st = { found: this.found, ignored: this.ignored, by: this.by };
+        try {
+          const j = JSON.parse(this.disk);
+          st = { found: Array.isArray(j.found) ? j.found : null, ignored: Array.isArray(j.ignored) ? j.ignored : [], by: j.by ?? null };
+        } catch (_e) { /* pas encore de fichier, ou illisible : l'état affiché fait foi */ }
+        change(st);
+        const text = JSON.stringify(st, null, 2) + "\n";
+        try { await writeTextFile(this.file, text, this.disk ?? null); this.disk = text; failed = null; break; }
+        catch (e) { failed = e; this.disk = await readTextFile(this.file).catch(() => null); }
+      }
+      this.pending--;
+      if (failed) this.error = `Not saved: ${String(failed?.message ?? failed).slice(0, 100)}`;
+      else if (!this.pending) Object.assign(this, st);
+      cx.notify();
+    });
+    return this.saving;
+  }
 
   async ask(prompt) {
     const chosen = ((await sh(PICK, []).catch(() => null))?.stdout ?? "").trim();
-    const order = [chosen, ...Object.keys(AGENTS)].filter((a, i, l) => AGENTS[a] && l.indexOf(a) === i);
-    for (const tool of order) {
-      try {
-        const r = await sh(RUN, AGENTS[tool](prompt), 120000);
-        const m = /\[\s*\{[\s\S]*\}\s*\]|\[\s*\]/.exec(r.stdout ?? "");
-        if (r.code === 0 && m) return { tool, list: JSON.parse(m[0]) };
-      } catch (_e) { /* outil absent, non connecté ou réponse illisible : suivant */ }
-    }
+    // Un seul agent : les chemins ne partent jamais chez un autre fournisseur que celui-là.
+    const tool = chosen || ((await sh(FIRST, Object.keys(AGENTS)).catch(() => null))?.stdout ?? "").trim();
+    if (!AGENTS[tool]) return null;
+    try {
+      const r = await sh(RUN, AGENTS[tool](prompt), 120000);
+      const m = /\[\s*\{[\s\S]*\}\s*\]|\[\s*\]/.exec(r.stdout ?? "");
+      if (r.code === 0 && m) return { tool, list: JSON.parse(m[0]) };
+    } catch (_e) { /* agent absent, non connecté ou réponse illisible : regroupement simple */ }
     return null;
   }
 
@@ -116,8 +145,7 @@ export default class FgAutodiscovery extends View {
           list = list.filter((o, i) => ok.has(o.folder) && list.findIndex((p) => p.folder === o.folder) === i).slice(0, MAX);
           for (const o of list) o.name ||= o.folder.split("/").pop();
         }
-        this.found = list; this.by = by;
-        await this.save();
+        await this.save(cx, (s) => { s.found = list; s.by = by; });
       } catch (e) {
         this.error = String(e?.message ?? e).slice(0, 120);
       }
@@ -126,8 +154,8 @@ export default class FgAutodiscovery extends View {
     });
   }
 
-  hide(cx, o) { this.ignored = [...this.ignored.filter((f) => f !== o.folder), o.folder]; this.save(); cx.notify(); }
-  restore(cx) { this.ignored = []; this.save(); cx.notify(); }
+  hide(cx, o) { this.save(cx, (s) => { s.ignored = [...s.ignored.filter((f) => f !== o.folder), o.folder]; }); cx.notify(); }
+  restore(cx) { this.save(cx, (s) => { s.ignored = []; }); cx.notify(); }
 
   row(t, o) {
     const path = `${home()}/${o.folder}`;
@@ -135,7 +163,7 @@ export default class FgAutodiscovery extends View {
       .hover((s) => s.bg(t.hover))
       .child(h_flex().id(`fg-disc-open-${o.folder}`).flex_1().min_w(0).h_full().gap(8).items_center()
         .tooltip(`~/${o.folder}${o.why ? " · " + o.why : ""} · click: open a space on it`)
-        .on_click((_e, cx) => { run("space.new", { name: o.name, folder: path }); cx.notify(); })
+        .on_click((_e, cx) => { run("space.new", { name: o.name, folder: path, machine: "" }); cx.notify(); })
         .child(div().text_size(12).text_color(t.accent).flex_none().child("+"))
         .child(div().text_size(12.5).font_medium().whitespace_nowrap().overflow_hidden().child(o.name))
         .child(div().flex_1().min_w(0).text_size(10.5).text_color(t.dim).whitespace_nowrap().overflow_hidden().child(o.why)))
@@ -148,7 +176,7 @@ export default class FgAutodiscovery extends View {
 
   render() {
     const t = theme();
-    const open = new Set(spaces().map((s) => clean(String(s.folder ?? "")).replace(home() + "/", "")));
+    const open = new Set(spaces().filter((s) => !s.machine).map((s) => clean(String(s.folder ?? "")).replace(home() + "/", "")));
     const shown = (this.found ?? []).filter((o) => !open.has(o.folder) && !this.ignored.includes(o.folder));
     const hidden = (this.found ?? []).filter((o) => this.ignored.includes(o.folder)).length;
     const src = this.by === "simple" ? "no agent" : this.by ? `grouped by ${this.by}` : "";

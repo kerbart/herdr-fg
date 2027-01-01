@@ -45,7 +45,7 @@ MODS = {
  "fg-ctxq": dict(name="ctxq", accent="#3DDC6E", readme="mods/fg-ctxq/README.md", src="https://github.com/kerbart/ctxq",
    h1="Ask the index, get the line.", cmd="curl -fsSL https://sdlc-forge.com/ctxq/install.sh | sh", alone="ctxq",
    chips=["Local first", "MCP for every agent", "One binary · Linux and macOS"],
-   mock="""<div class="t-h">CTXQ <span>v3.0.7</span></div>
+   mock="""<div class="t-h">CTXQ <span>v3.1.3</span></div>
 <div class="t-big">acme-refonte <small>project</small></div>
 <div class="t-ok">● Up to date · 2 min ago <span>214 files</span></div>
 <div class="t-q">› where is hosting decided?</div>

@@ -6,6 +6,7 @@
 #   ./install.sh --no-agents      layout seul : ni agent, ni ctxq, ni lmstfy
 #   ./install.sh --no-shell       sans toucher au style du terminal
 #   ./install.sh --no-herdr       sans installer ni ouvrir l'app Herdr (le layout est quand même posé)
+#   ./install.sh --keep-layout    ne change pas de layout dans Herdr (mise à jour : tu peux en utiliser un autre)
 #   ./install.sh --verify         vérifie les sommes SHA-256 du paquet et des fichiers posés (= herdr-fg-verify)
 # Une seule question : quel agent utiliser. Un agent déjà présent est proposé en premier ; sinon OpenCode.
 # Relançable : ne refait que ce qui manque.
@@ -18,10 +19,10 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}/herdr-fg"
 BIN="$HOME/.local/bin"
 NODE_VERSION=v24.23.0           # épinglé : vérifié par sa somme SHA-256
 CTXQ_MIN=3.0.0                  # sortie JSON de « ctxq status » lue par la tuile ctxq
-FORCE=""; AGENTS=1; SHELLSTYLE=1; HERDR=1; FAILED=""; AGENT=""
+FORCE=""; KEEP=""; AGENTS=1; SHELLSTYLE=1; HERDR=1; FAILED=""; AGENT=""
 for a in "$@"; do case "$a" in
   --verify) exec sh "$SRC/verify.sh" ;; --verify-online) exec sh "$SRC/verify.sh" --online ;;
-  --force) FORCE=1 ;; --no-agents) AGENTS="" ;; --no-shell) SHELLSTYLE="" ;; --no-herdr) HERDR="" ;; --agent=*) AGENT=${a#--agent=} ;;
+  --force) FORCE=1 ;; --keep-layout) KEEP=1 ;; --no-agents) AGENTS="" ;; --no-shell) SHELLSTYLE="" ;; --no-herdr) HERDR="" ;; --agent=*) AGENT=${a#--agent=} ;;
   *) echo "Option inconnue : $a" >&2; exit 2 ;; esac; done
 mkdir -p "$BIN"; PATH="$BIN:$HOME/.opencode/bin:$PATH"; export PATH
 fail() { FAILED="${FAILED:+$FAILED, }$1"; }
@@ -151,11 +152,17 @@ if [ -n "$SHELLSTYLE" ]; then title "4 · Style du terminal"; sh "$SRC/shell.sh"
 # ── 5. Layout ────────────────────────────────────────────────────────────────────────────────────
 title "5 · Layout SDLC Forge"
 mkdir -p "$DST"; n=0; kept=0
+# newer <a> <b> : version a strictement plus récente que b (champs numériques).
+newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | tr '-' '.' | sort -t. -k1,1n -k2,2n -k3,3n -k4,4n | tail -n 1)" = "$(echo "$1" | tr '-' '.')" ]; }
 put() { # put <chemin relatif>
   if [ -e "$DST/$1" ] && [ -z "$FORCE" ]; then kept=$((kept + 1)); log "déjà là, laissé : $1"; return; fi
+  # Mise à jour : une tuile plus récente que celle du paquet est gardée (--force seul la remplace).
+  if [ -n "$KEEP" ] && [ -f "$DST/$1/VERSION" ] && [ -f "$SRC/$1/VERSION" ] && newer "$(cat "$DST/$1/VERSION")" "$(cat "$SRC/$1/VERSION")"; then kept=$((kept + 1)); log "plus récent, laissé : $1"; return; fi
   mkdir -p "$(dirname "$DST/$1")"; rm -rf "${DST:?}/${1:?}"; cp -R "$SRC/$1" "$DST/$1"; n=$((n + 1)); log "installé : $1"
 }
 for f in themes/fg-dark.json themes/fg-light.json mods/fg-brand mods/fg-autodiscovery mods/fg-agents mods/fg-ctxq mods/fg-burn mods/fg-transcripts mods/fg-lmstfy mods/fg-dock layouts/fg.json; do [ -e "$SRC/$f" ] && put "$f"; done
+# Version du layout posé dans ce dossier de Herdr (le paquet, lui, est partagé entre plusieurs dossiers).
+if [ -n "$FORCE" ] || [ "$kept" -eq 0 ]; then cp "$SRC/VERSION" "$DST/fg-layout-version" 2>/dev/null || true; fi
 # Herdr jamais lancé : on lui indique le layout à afficher et que l'accueil (machines distantes…) est déjà vu.
 [ -e "$DST/shared.json" ] || printf '%s\n' '{"layout":"fg","workspace.panels":["files","changes"],"frame.welcomed":"finished"}' > "$DST/shared.json"
 ok "thèmes clair et sombre, tuiles, layout ($n posés$( [ "$kept" -gt 0 ] && echo ", $kept déjà là : --force pour remplacer"))"
@@ -205,8 +212,11 @@ if [ -n "$HERDR" ] && command -v herdr-app >/dev/null 2>&1; then
   if herdr-app status >/dev/null 2>&1; then
     for m in fg-brand fg-autodiscovery fg-agents fg-ctxq fg-burn fg-transcripts fg-lmstfy fg-dock; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
     herdr-app do overlay.close --id frame-welcome >/dev/null 2>&1 || true
-    herdr-app do layout.switch '{"name":"fg"}' >/dev/null 2>&1 || true
-    ok "Herdr ouvert sur le layout « SDLC Forge » (ctrl-shift-L pour en changer)"
+    if [ -n "$KEEP" ]; then ok "tuiles à jour dans Herdr (layout affiché inchangé)"
+    else
+      herdr-app do layout.switch '{"name":"fg"}' >/dev/null 2>&1 || true
+      ok "Herdr ouvert sur le layout « SDLC Forge » (ctrl-shift-L pour en changer)"
+    fi
     # Premier lancement (aucun space) : l'agent choisi s'ouvre, dans le dossier d'où l'installation a été lancée.
     a=$( [ -n "$AGENTS" ] && command -v "$AGENT" 2>/dev/null || true )
     if [ -n "$a" ] && herdr-app ls 2>/dev/null | tr -d ' \n' | grep -q '"spaces":\[\]'; then

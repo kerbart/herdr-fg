@@ -147,8 +147,8 @@ if [ "$MODE" = uninstall ]; then
   case "$TOOL" in
     herdr)
       rm -rf "$SF_FG" "$SF_BIN/herdr-fg-verify"
-      for m in fg-brand fg-autodiscovery fg-ctxq fg-burn fg-transcripts fg-lmstfy fg-dock; do rm -rf "$SF_HERDR/mods/$m"; done
-      rm -f "$SF_HERDR/themes/fg-dark.json" "$SF_HERDR/themes/fg-light.json" "$SF_HERDR/layouts/fg.json"
+      for m in fg-brand fg-autodiscovery fg-agents fg-ctxq fg-burn fg-transcripts fg-lmstfy fg-dock; do rm -rf "$SF_HERDR/mods/$m"; done
+      rm -f "$SF_HERDR/themes/fg-dark.json" "$SF_HERDR/themes/fg-light.json" "$SF_HERDR/layouts/fg.json" "$SF_HERDR/fg-layout-version"
       ui_ok "herdr-fg layout, tiles and themes removed"
       ui_note "Kept: the Herdr app, your agent, ctxq, lmstfy, Node.js (each has its own --uninstall)" ;;
     ctxq)
@@ -202,9 +202,26 @@ esac
 OLD=$(sf_local_version "$TOOL")
 ui_ok "Downloaded $NAME $NEW ${UI_D}· $(cat "$tmp/dl/.from")${UI_N}"
 
+# older <installed VERSION file> <version>: true if the file is missing or holds an older version.
+older() { _i=$(cat "$1" 2>/dev/null || true); [ -z "$_i" ] || [ "$(ui_vercmp "$2" "$_i")" = 1 ]; }
+behind() {
+  case "$TOOL" in
+    herdr)
+      if [ -f "$SF_HERDR/layouts/fg.json" ]; then
+        older "$SF_HERDR/fg-layout-version" "$NEW" && return 0
+        for m in "$X"/mods/*/; do [ -d "$SF_HERDR/mods/$(basename "$m")" ] || return 0; done
+      fi
+      for m in "$X"/mods/*/; do i="$SF_HERDR/mods/$(basename "$m")"; [ -d "$i" ] && older "$i/VERSION" "$(cat "$m/VERSION")" && return 0; done
+      return 1 ;;
+    autodiscovery|burn|transcripts) [ -n "$TILE" ] && older "$SF_HERDR/mods/$MOD/VERSION" "$NEW" ;;
+    *) return 1 ;;
+  esac
+}
 # Same version, or a newer one installed: nothing to do unless --force.
 if [ -n "$OLD" ] && [ "$OLD" != "?" ] && [ "$NEW" != "?" ] && [ -z "$FORCE" ]; then
   c=$(ui_vercmp "$OLD" "$NEW")
+  # The package is shared, but each Herdr folder (HERDR_APP_HOME) has its own layout and tiles: behind → go on.
+  if [ "$c" = 0 ] && [ -n "$UPDATE" ] && behind; then c=-1; fi
   if [ "$c" = 0 ] && [ -n "$UPDATE" ]; then
     ui_ok "$NAME $NEW is already up to date"; ui_mark_checked "$TOOL" "$NEW"; ui_say ""; exit 0
   elif [ "$c" = 1 ]; then
@@ -256,7 +273,7 @@ case "$TOOL" in
     ui_ok "$(was) → $(short "$SF_FG")"
     # Updating an existing layout: replace its files, keep the agent chosen the first time.
     if [ -n "$OLD" ] && { [ -n "$UPDATE" ] || [ -n "$FORCE" ]; }; then
-      PASS="$PASS --force"
+      PASS="$PASS --force"; [ -n "$UPDATE" ] && PASS="$PASS --keep-layout"
       ag=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/herdr-fg/agent" 2>/dev/null || true)
       case "$PASS" in *--agent=*|*--no-agents*) ;; *) [ -n "$ag" ] && PASS="$PASS --agent=$ag" ;; esac
     fi

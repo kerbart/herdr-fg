@@ -17,7 +17,9 @@ usage() {
 fg-discover — find the projects on this machine
 
   Scans a folder (default: your home) for git repos and notes/ or transcripts/
-  folders, then asks your coding agent to group them into projects.
+  folders, then asks your coding agent to group them into projects (one agent
+  only: the one you chose, else the first one installed; without an answer,
+  one project per folder).
   Only folder paths are sent to the agent's provider, never file contents.
 
 Usage
@@ -77,10 +79,17 @@ $rows"
 # Each agent as « one question, one answer », no tools, in an empty folder, no browser.
 PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"; export PATH BROWSER=true
 mkdir -p "$HOME/.cache/fg-autodiscovery"; cd "$HOME/.cache/fg-autodiscovery"
-tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT INT TERM
-json=""; by=""; seen=" "; t0=$(date +%s)
-for a in $AGENT opencode agy claude codex gemini; do
-  case "$seen" in *" $a "*) continue ;; esac; seen="$seen$a "
+tmp=$(mktemp); pid=""; dog=""
+# Agents run in the background, where sh makes them ignore Ctrl-C: stop them ourselves, then leave.
+# An agent may be a wrapper (node…) or ignore TERM: take its children too, then KILL what is left.
+tree() { echo "$1"; for c in $(pgrep -P "$1" 2>/dev/null); do tree "$c"; done; }
+end() { l=$(tree "$1" | tr '\n' ' '); kill $l 2>/dev/null || true; sleep "$2"; kill -9 $l 2>/dev/null || true; }
+stop() { [ -z "$dog" ] || kill "$dog" 2>/dev/null || true; [ -z "$pid" ] || end "$pid" 1; }
+trap 'stop; rm -f "$tmp"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
+json=""; by=""; asked=""; t0=$(date +%s)
+# One agent only, the chosen one (else the first one present): the paths never go to another provider.
+if [ -z "$AGENT" ]; then for a in opencode agy claude codex gemini; do command -v "$a" >/dev/null 2>&1 && { AGENT=$a; break; }; done; fi
+for a in $AGENT; do
   command -v "$a" >/dev/null 2>&1 || continue
   case "$a" in
     opencode) set -- opencode run "$ask" ;;
@@ -90,7 +99,8 @@ for a in $AGENT opencode agy claude codex gemini; do
     gemini) set -- gemini -p "$ask" ;;
     *) continue ;;
   esac
-  "$@" </dev/null >"$tmp" 2>/dev/null & pid=$!
+  asked=$a; "$@" </dev/null >"$tmp" 2>/dev/null & pid=$!
+  ( s=0; while [ $s -lt 120 ]; do sleep 1; s=$((s + 1)); done; end "$pid" 5 ) >/dev/null 2>&1 & dog=$!    # same 2 min limit as the tile
   if [ -n "$UI" ]; then
     i=0; s0=$(date +%s)
     while kill -0 "$pid" 2>/dev/null; do
@@ -100,24 +110,26 @@ for a in $AGENT opencode agy claude codex gemini; do
     done
     printf '\r\033[2K' >&2
   fi
-  wait "$pid" || { say "  ${D}✗ $a did not answer, trying the next agent${R}"; continue; }
+  rc=0; { wait "$pid"; } 2>/dev/null || rc=$?; pid=""; kill "$dog" 2>/dev/null || true; { wait "$dog"; } 2>/dev/null || true; dog=""
+  [ "$rc" -eq 0 ] || { say "  ${D}✗ $a did not answer${R}"; continue; }
   json=$(tr '\n' ' ' <"$tmp" | sed -n 's/.*\(\[ *{.*} *\]\).*/\1/p; s/.*\(\[ *\]\).*/\1/p' | head -1)
   [ -n "$json" ] && { by=$a; break; }
-  say "  ${D}✗ $a gave no usable answer, trying the next agent${R}"
+  say "  ${D}✗ $a gave no usable answer${R}"
 done
 if [ -n "$json" ]; then
   say "  ${G}✓${R} Grouped by ${B}$by${R} ${D}in $(( $(date +%s) - t0 ))s${R}"
 else
   # No usable agent: simple grouping, one project per folder found.
-  json=$(printf '%s\n' "$rows" | head -$MAX | awk -F'\t' 'BEGIN{printf "["} {n=split($3,p,"/"); printf "%s{\"folder\":\"%s\",\"name\":\"%s\",\"why\":\"%s\"}", (NR>1?",":""), $3, p[n], ($2=="git"?"code repository":"project notes")} END{print "]"}')
-  say "  ${D}!${R} No agent answered: one project per folder found"
+  json=$(printf '%s\n' "$rows" | head -$MAX | awk -F'\t' 'BEGIN{printf "["} {gsub(/["\\]/, "\\\\&", $3); n=split($3,p,"/"); printf "%s{\"folder\":\"%s\",\"name\":\"%s\",\"why\":\"%s\"}", (NR>1?",":""), $3, p[n], ($2=="git"?"code repository":"project notes")} END{print "]"}')
+  say "  ${D}!${R} No grouping by an agent: one project per folder found"
 fi
 
 [ -n "$JSON" ] && { printf '%s\n' "$json"; exit 0; }
 
 # Readable table: one object per line, then name / folder / why.
 printf '%s' "$json" | sed 's/},[[:space:]]*{/}\n{/g' | awk -v root="$SHOWN" -v B="$B" -v D="$D" -v O="$O" -v R="$R" '
-  function f(k,   s) { s = $0; if (!match(s, "\"" k "\"[[:space:]]*:[[:space:]]*\"[^\"]*\"")) return ""; s = substr(s, RSTART, RLENGTH); sub(/^"[^"]*"[[:space:]]*:[[:space:]]*"/, "", s); sub(/"$/, "", s); return s }
+  function f(k,   s) { s = $0; if (!match(s, "\"" k "\"[[:space:]]*:[[:space:]]*\"([^\"\\\\]|\\\\.)*\"")) return ""; s = substr(s, RSTART, RLENGTH); sub(/^"[^"]*"[[:space:]]*:[[:space:]]*"/, "", s); sub(/"$/, "", s)
+    gsub(/\\\\/, "\001", s); gsub(/\\"/, "\"", s); gsub(/\001/, "\\", s); return s }
   { nm[NR] = f("name"); fo[NR] = (root == "~" ? "~/" : root "/") f("folder"); wh[NR] = f("why")
     if (length(nm[NR]) > wn) wn = length(nm[NR]); if (length(fo[NR]) > wf) wf = length(fo[NR]) }
   END {
@@ -129,6 +141,6 @@ printf '%s' "$json" | sed 's/},[[:space:]]*{/}\n{/g' | awk -v root="$SHOWN" -v B
   }'
 say ""
 say "  ${D}Next:${R} open one in Herdr from the ${B}Autodiscovery${R} tile, or ${B}cd${R} into it and run ${B}lmstfy${R}."
-if [ -n "$by" ]; then to="$by's provider"; else to="no agent"; fi
+if [ -n "$asked" ]; then to="$asked's provider"; else to="no agent"; fi
 say "  ${D}Only folder paths were sent to $to, never file contents. JSON: fg-discover --json${R}"
 say ""

@@ -18,32 +18,41 @@ export default class FgAgents extends View {
     this.busy = false;
     if (checking()) return;
     cx.timer.every(300000, (cx) => { if (window()?.visible !== false) this.refresh(cx); });
+    cx.timer.every(2000, (cx) => { if (this.machine() !== this.on) this.refresh(cx); });   // autre machine, autres agents
     this.refresh(cx);
   }
+
+  // Machine du space actif (null : ce poste) : c'est là que l'agent s'ouvrira.
+  machine() { return (spaces() ?? []).find((s) => s.active)?.machine ?? null; }
 
   refresh(cx) {
     if (this.busy) return;
     this.busy = true;
+    const on = this.machine();
+    if (on !== this.on) this.list = null;
+    this.on = on;
     cx.notify();
     cx.spawn(async (cx) => {
       try {
         this.chosen = ((await readTextFile(`${home()}/.config/herdr-fg/agent`)) ?? "").trim() || null;
       } catch (_e) { this.chosen = null; }
       try {
-        this.list = await knownAgents();
+        this.list = await knownAgents({ on });
         this.error = null;
       } catch (e) {
         this.error = String(e?.message ?? e).slice(0, 160);
       }
       this.busy = false;
+      if (this.machine() !== on) { this.refresh(cx); return; }
       cx.notify();
     });
   }
 
   // Sans space ouvert, un onglet n'a nulle part où aller : on ouvre un space dans le dossier personnel.
   start(a) {
+    if (this.machine() !== this.on) return;   // liste d'une autre machine, relevé en cours
     if ((spaces() ?? []).length) run("tab.new", { name: a.name, argv: a.run, focus: true });
-    else run("space.new", { name: a.name, folder: home(), argv: a.run, focus: true });
+    else run("space.new", { name: a.name, folder: home(), machine: "", argv: a.run, focus: true });
   }
 
   tile(t, a) {
@@ -68,7 +77,7 @@ export default class FgAgents extends View {
         .tooltip("Clic : relever les agents installés")
         .on_click((_e, cx) => this.refresh(cx))
         .child(div().text_size(10.5).font_family(MONO).font_semibold().text_color(t.accent).child("AGENTS"))
-        .when(Boolean(this.list), (el) => el.child(div().text_size(10.5).font_family(MONO).text_color(t.dim).child(`${ready.length} sur ce poste`)))
+        .when(Boolean(this.list), (el) => el.child(div().text_size(10.5).font_family(MONO).text_color(t.dim).child(`${ready.length} sur ${this.on ?? "ce poste"}`)))
         .child(div().flex_1())
         .when(this.busy, (el) => el.child(div().text_size(11).text_color(t.dim).frames(SPIN, 90)))
         .when(!this.busy, (el) => el.child(div().text_size(12).text_color(t.dim).child("↻"))))

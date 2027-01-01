@@ -44,6 +44,8 @@ fg-transcripts import ~/Downloads/Weekly\ sync.vtt ~/projects/acme   # → 2026-
 cd ~/projects/acme && opencode run "$(fg-transcripts prompt resume 2026-12-08-weekly-sync)"
 ```
 
+`import` refuses a project inside a git repository, where a transcript could leave with a commit; `--allow-git` overrides it.
+
 The last line asks your agent for the minutes, written to `notes/<name>.md` (`actions` instead of `resume` for the
 action list). Same with `claude -p`, `codex exec` or `gemini -p`; with agy, paste the prompt into the session.
 `fg-transcripts list` shows the `.vtt` files waiting in `~/Downloads`. The instructions are in French.

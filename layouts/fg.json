@@ -2,7 +2,7 @@
   "id": "root",
   "cloned_from": {
     "name": "main",
-    "version": "0.1.20"
+    "version": "0.1.21"
   },
   "options": {
     "pane_gaps": {
@@ -353,7 +353,7 @@
                         "color": "accent"
                       },
                       "focus_lone": false,
-                      "veil": 0.15000000596046448,
+                      "veil": 0.15,
                       "gap": 1,
                       "lone": true
                     }

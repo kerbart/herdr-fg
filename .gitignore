@@ -2,3 +2,4 @@ dist/
 vendor/
 .DS_Store
 __pycache__/
+gpui-kit.d.ts

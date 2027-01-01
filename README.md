@@ -94,8 +94,8 @@ What runs on your machine, in short:
 - `fg-autodiscovery` scans your home folder (4 levels; Documents, Desktop, Downloads and hidden folders skipped) for git
   repositories and folders with `transcripts/` or `notes/`, then asks the chosen agent — no tools — to group them into
   projects. Only folder paths leave the machine.
-- `fg-burn` runs `probe.mjs` (read-only) every 10 minutes over `~/.claude/projects`, `~/.codex/sessions` and
-  `opencode stats`. Nothing leaves the machine.
+- `fg-burn` runs `probe.mjs` (read-only) every 10 minutes over the local logs of Claude Code, Codex, OpenCode,
+  Copilot, Grok and agy. Nothing leaves the machine.
 - `fg-transcripts` reads `.vtt` files from `~/Downloads` and moves the one you pick. Nothing leaves the machine until you
   ask your agent for minutes.
 - `fg-ctxq` runs `ctxq status`, and `ctxq sync` when the folder changes (at most once a minute).

@@ -6,8 +6,8 @@
 //   node transcripts.mjs prompt resume|actions <nom>    la consigne, à lancer depuis le dossier projet
 //   node transcripts.mjs --version · node transcripts.mjs update
 // Même conversion et mêmes consignes que la tuile.
-import { readdirSync, statSync, readFileSync, writeFileSync, mkdirSync, renameSync, copyFileSync, unlinkSync, existsSync } from "node:fs";
-import { join, basename, resolve } from "node:path";
+import { readdirSync, statSync, readFileSync, writeFileSync, mkdirSync, renameSync, copyFileSync, unlinkSync, existsSync, realpathSync } from "node:fs";
+import { join, basename, dirname, resolve } from "node:path";
 import { homedir } from "node:os";
 // Shared helpers (copied next to this script by build.sh; ../../lib in the source tree).
 const sf = await import(new URL("./ui.mjs", import.meta.url)).catch(() => import(new URL("../../lib/ui.mjs", import.meta.url)));
@@ -46,7 +46,12 @@ const TASKS = {
   actions: (n) => `Lis transcripts/${n}.md, la transcription d'une réunion Teams. Écris notes/${n}-actions.md : la liste des actions décidées, une ligne par action (qui, quoi, pour quand), avec l'horodatage du passage qui la fonde. ${RULES}`,
 };
 const die = (m) => { console.error(m); process.exit(1); };
-const [cmd, a, b] = process.argv.slice(2);
+const args = process.argv.slice(2), ALLOW = args.includes("--allow-git");
+const [cmd, a, b] = args.filter((x) => x !== "--allow-git");
+// Comme la tuile : pas de transcription dans un dépôt git (elle partirait avec un commit). Liens suivis.
+function inGit(dir) {
+  for (let d = realpathSync(dir); ; d = dirname(d)) { if (existsSync(join(d, ".git"))) return true; if (d === dirname(d)) return false; }
+}
 if (cmd === "update") sf.selfUpdate("transcripts", process.argv.slice(3));
 if (cmd === "--version" || cmd === "-v") { console.log(`fg-transcripts ${VERSION}`); process.exit(0); }
 if (cmd && cmd !== "-h" && cmd !== "--help") sf.updateNotice("transcripts", VERSION, "fg-transcripts");
@@ -58,22 +63,31 @@ if (cmd === "list") {
   if (!fs.length) console.error(`Aucune transcription .vtt dans ${dir}`);
 } else if (cmd === "import" && a && b) {
   const src = resolve(a), proj = resolve(b);
+  let near = proj; while (!existsSync(near)) near = dirname(near);   // projet pas encore créé
+  if (!ALLOW && [near, join(proj, "transcripts"), join(proj, "notes")].some((d) => existsSync(d) && inGit(d)))
+    die(`${proj} est dans un dépôt git : une transcription pourrait partir avec un commit. Choisis un autre dossier, ou ajoute --allow-git.`);
   const vtt = readFileSync(src, "utf8"), date = day(statSync(src).mtimeMs);
   const md = vttToMarkdown(vtt, basename(src).replace(/\.vtt$/i, ""), date);
   if (!md.turns) die("Aucune réplique trouvée : est-ce bien une transcription ?");
   mkdirSync(join(proj, "transcripts"), { recursive: true }); mkdirSync(join(proj, "notes"), { recursive: true });
-  let name = `${date}-${slug(basename(src))}`, n = 1;
-  const free = (x) => !existsSync(join(proj, "transcripts", `${x}.vtt`)) && !existsSync(join(proj, "transcripts", `${x}.md`));
-  while (!free(n === 1 ? name : `${name}-${n}`)) n++;
-  if (n > 1) name = `${name}-${n}`;
-  const dst = join(proj, "transcripts", `${name}.vtt`);
-  try { renameSync(src, dst); } catch { copyFileSync(src, dst); unlinkSync(src); }   // autre disque
-  writeFileSync(join(proj, "transcripts", `${name}.md`), md.text);
+  // Création exclusive du .md : le nom est réservé, deux imports simultanés ne peuvent pas prendre le même.
+  const stem = `${date}-${slug(basename(src))}`, at = (x, ext) => join(proj, "transcripts", `${x}.${ext}`);
+  let name = stem;
+  for (let n = 2; ; n++) {
+    if (!existsSync(at(name, "vtt"))) {
+      try { writeFileSync(at(name, "md"), md.text, { flag: "wx" }); break; } catch (e) { if (e.code !== "EEXIST") throw e; }
+    }
+    name = `${stem}-${n}`;
+  }
+  const dst = at(name, "vtt");
+  try {
+    try { renameSync(src, dst); } catch (e) { if (e.code !== "EXDEV") throw e; copyFileSync(src, dst); unlinkSync(src); }   // autre disque
+  } catch (e) { unlinkSync(at(name, "md")); throw e; }
   console.log(name);
   console.error(`Classé : ${proj}/transcripts/${name}.md (${md.turns} prises de parole)`);
 } else if (cmd === "prompt" && TASKS[a] && b) {
   console.log(TASKS[a](b));
 } else {
-  console.log("fg-transcripts list [folder]                     .vtt files waiting (default ~/Downloads)\nfg-transcripts import <file.vtt> <project>      → project/transcripts/YYYY-MM-DD-name.vtt + .md\nfg-transcripts prompt resume|actions <name>     the instruction for your agent (run it in the project)\nfg-transcripts --version · fg-transcripts update");
+  console.log("fg-transcripts list [folder]                     .vtt files waiting (default ~/Downloads)\nfg-transcripts import <file.vtt> <project>      → project/transcripts/YYYY-MM-DD-name.vtt + .md\n                                                (refused inside a git repository, unless --allow-git)\nfg-transcripts prompt resume|actions <name>     the instruction for your agent (run it in the project)\nfg-transcripts --version · fg-transcripts update");
   process.exit(cmd === "-h" || cmd === "--help" ? 0 : 1);
 }

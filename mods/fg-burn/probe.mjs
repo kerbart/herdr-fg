@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Burn — relevé local des tokens consommés par les agents, sur 1 et 7 jours. Lecture seule, rien ne part
 // sur le réseau, aucun jeton lu. Sortie JSON : { at, agents: [{ id, name, d1: {in, cache, out}, d7: {…} }], notes }
-//   claude    ~/.claude/projects/*/*.jsonl      (usage de chaque réponse, dédoublonné par message)
+//   claude    ~/.claude/projects/**/*.jsonl     (usage de chaque réponse, dédoublonné par message ; sous-agents compris)
 //   codex     ~/.codex/sessions/AAAA/MM/JJ/*.jsonl (last_token_usage de chaque tour)
 //   opencode  `opencode stats --days N` (JSON en v2, tableau texte en v1)
 //   copilot   ~/.copilot/session-state/*/events.jsonl (événements session.usage_record)
@@ -31,9 +31,13 @@ function files(dir, depth, ext = ".jsonl", recent = (p) => statSync(p).mtimeMs >
   return out;
 }
 
+let unread = 0;
 async function lines(file, fn, needle) {
-  const rl = createInterface({ input: createReadStream(file), crlfDelay: Infinity });
-  for await (const l of rl) { if (l && (!needle || l.includes(needle))) try { fn(JSON.parse(l)); } catch {} }
+  // Un relevé illisible ou effacé entre-temps ne doit pas faire perdre les autres.
+  try {
+    const rl = createInterface({ input: createReadStream(file), crlfDelay: Infinity });
+    for await (const l of rl) { if (l && (!needle || l.includes(needle))) try { fn(JSON.parse(l)); } catch {} }
+  } catch (e) { if (e?.code !== "ENOENT") unread++; }
 }
 
 function add(a, ts, inp, cache, out) {
@@ -44,7 +48,7 @@ function add(a, ts, inp, cache, out) {
 async function claude() {
   const a = { id: "claude", name: "Claude Code", d1: zero(), d7: zero() };
   const seen = new Set();
-  for (const f of files(join(HOME, ".claude/projects"), 2)) {
+  for (const f of files(join(HOME, ".claude/projects"), 6)) {
     await lines(f, (j) => {
       const u = j?.message?.usage; if (!u) return;
       const id = j.message.id ?? j.uuid; if (seen.has(id)) return; seen.add(id);
@@ -58,9 +62,13 @@ async function codex() {
   const a = { id: "codex", name: "Codex", d1: zero(), d7: zero() };
   let n = 0;
   for (const f of files(join(HOME, ".codex/sessions"), 3)) {
+    let last = null;
     await lines(f, (j) => {
       const u = j?.payload?.type === "token_count" && j.payload.info?.last_token_usage; if (!u) return;
-      n++;
+      // Codex répète l'événement quand seules les limites changent : même total = rien de nouveau.
+      const total = j.payload.info.total_token_usage ? JSON.stringify(j.payload.info.total_token_usage) : null;
+      if (total && total === last) return;
+      last = total; n++;
       const cached = u.cached_input_tokens ?? 0;
       add(a, Date.parse(j.timestamp), Math.max(0, (u.input_tokens ?? 0) - cached), cached, u.output_tokens ?? 0);
     });
@@ -176,5 +184,6 @@ const has = (c) => { try { execFileSync("sh", ["-c", `command -v ${c}`], { stdio
 
 const agents = (await Promise.all([claude(), codex(), Promise.resolve(opencode()), copilot(), Promise.resolve(grok()), agy()])).filter(Boolean);
 const notes = agyUnread && has("agy") ? ["agy : base SQLite illisible (Node ≥ 22.13 ou sqlite3 requis), non compté"] : [];
+if (unread) notes.push(`${unread} relevé(s) illisible(s), non compté(s)`);
 if (!agents.length && !existsSync(join(HOME, ".claude")) && !existsSync(join(HOME, ".codex"))) notes.push("aucun agent avec relevé local");
 process.stdout.write(JSON.stringify({ at: new Date().toISOString(), agents, notes }) + "\n");

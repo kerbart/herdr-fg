@@ -13,9 +13,9 @@ HERE=$(cd "$(dirname "$0")" && pwd); LMSTFY=${LMSTFY_SRC:-$HERE/../lmstfy}
 V=$(date +%Y.%m.%d-%H%M)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/herdr-fg"
-( cd "$HERE" && tar -cf - --exclude=./dist --exclude=./vendor --exclude=./assets --exclude=./build.sh --exclude=./bootstrap.sh --exclude=./publish.sh --exclude=./tile.sh --exclude=./tests --exclude=./tools --exclude=./lib --exclude=./CONVENTIONS.md --exclude=./.git . ) | tar -xf - -C "$tmp/herdr-fg"
+( cd "$HERE" && tar -cf - --exclude=./dist --exclude=./vendor --exclude=./assets --exclude=./build.sh --exclude=./bootstrap.sh --exclude=./publish.sh --exclude=./tile.sh --exclude=./tests --exclude=./tools --exclude=./lib --exclude=./CONVENTIONS.md --exclude=gpui-kit.d.ts --exclude=./.git . ) | tar -xf - -C "$tmp/herdr-fg"
 mkdir -p "$tmp/herdr-fg/vendor/lmstfy"
-( cd "$LMSTFY" && tar -cf - --exclude=.git --exclude=node_modules --exclude=.lmstfy . ) | tar -xf - -C "$tmp/herdr-fg/vendor/lmstfy"
+( cd "$LMSTFY" && tar -cf - --exclude=.git --exclude=node_modules --exclude=.lmstfy --exclude=gpui-kit.d.ts . ) | tar -xf - -C "$tmp/herdr-fg/vendor/lmstfy"
 # The lmstfy tile, as fg-lmstfy (title kept: « lmstfy »).
 cp -R "$tmp/herdr-fg/vendor/lmstfy/mod/lmstfy" "$tmp/herdr-fg/mods/fg-lmstfy"
 cp "$HERE/docs/fg-lmstfy.README.md" "$tmp/herdr-fg/mods/fg-lmstfy/README.md"; rm -rf "$tmp/herdr-fg/docs"

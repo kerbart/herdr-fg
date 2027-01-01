@@ -7,6 +7,9 @@ t() { if eval "$2" >/tmp/t.out 2>&1; then PASS=$((PASS+1)); echo "PASS  $1"; els
 export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
 cd "$HOME"
 
+# OpenCode 2 reads auth.json when its background service first starts (during the install): sign in before it.
+mkdir -p ~/.local/share/opencode ~/.config/opencode
+cp /e2e/auth.json ~/.local/share/opencode/auth.json; cp /e2e/opencode.json ~/.config/opencode/opencode.json
 echo "== 1. Full install, --agent=opencode (no tty)"
 t "install.sh one-liner" "curl -fsSL $BASE/install.sh | sh -s -- --agent=opencode > /tmp/install.log 2>&1; rc=\$?; tail -25 /tmp/install.log; grep -q 'installing herdr' /tmp/install.log && [ \$rc -eq 0 ]"
 cat /tmp/t.out | sed 's/^/      /' | tail -25
@@ -20,10 +23,7 @@ t "herdr-fg-verify --online" "herdr-fg-verify --online"
 t "lmstfy MCP wired to opencode" "grep -rq lmstfy ~/.config/opencode/ 2>/dev/null"
 
 echo "== 2. OpenCode signed in with OpenRouter"
-mkdir -p ~/.local/share/opencode ~/.config/opencode
-cp /e2e/auth.json ~/.local/share/opencode/auth.json
-cp /e2e/opencode.json ~/.config/opencode/opencode.json 2>/dev/null || true
-t "opencode answers" "cd /tmp && timeout 120 opencode run 'Reply with the single word: pong' | grep -qi pong"
+t "opencode answers" "cd /tmp && timeout 120 opencode run 'Reply with the single word: pong' 2>&1 | tee /tmp/pong | grep -qi pong && grep -q glm /tmp/pong"
 
 echo "== 3. Sample projects"
 mkdir -p ~/projets/acme/api ~/projets/acme/web ~/projets/acme/transcripts ~/code/banque-onboarding ~/Downloads
@@ -33,7 +33,7 @@ printf 'WEBVTT\n\n00:00:01.000 --> 00:00:06.000\n<v Alice Martin>We ship the API
 echo "== 4. Tiles via their installed scripts (what the Herdr tiles run)"
 M=~/.config/herdr-app/mods
 t "autodiscovery --raw" "sh $M/fg-autodiscovery/discover.sh --raw | grep -q 'projets/acme'"
-t "autodiscovery with opencode" "timeout 200 sh $M/fg-autodiscovery/discover.sh 2>/tmp/who | tee /tmp/disc.json | grep -q acme && grep -q opencode /tmp/who"
+t "autodiscovery with opencode" "timeout 200 sh $M/fg-autodiscovery/discover.sh > /tmp/disc.json; grep -q acme /tmp/disc.json && ! grep -q '\"why\":\"code repository\"' /tmp/disc.json"   # that wording = the fallback without an agent
 cat /tmp/disc.json | head -c 400; echo
 t "burn probe.mjs (JSON)" "node $M/fg-burn/probe.mjs | grep -q '\"agents\"'"
 t "burn counts opencode" "node $M/fg-burn/burn.mjs --json | tee /tmp/burn.json | grep -q OpenCode"

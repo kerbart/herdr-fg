@@ -6,7 +6,7 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { exec, theme, window, checking, run, focused, spaces, home, props, knownAgents, pickFolder, readTextFile, writeTextFile, watchFolder } from "herdr";
-import { updateChip, tileVersion, tileCommand } from "./update-chip.js";
+import { updateChip, tileVersion, tileCommand, localTab } from "./update-chip.js";
 
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const HEAD = "Lexend Deca";
@@ -21,12 +21,16 @@ const DETECT = 'd="$1"; while [ -n "$d" ] && [ "$d" != "/" ] && [ "$d" != "$HOME
 // Range sans jamais écraser : un nom déjà pris reçoit un suffixe. Affiche le nom final, sans extension.
 // Nouveau projet : son dossier, avec transcripts/ et notes/. Affiche le chemin.
 const MKPROJ = 'set -e; p="$1/$2"; mkdir -p "$p/transcripts" "$p/notes"; printf "%s\\n" "$p"';
-const IMPORT = 'set -e; mkdir -p "$2/transcripts" "$2/notes"; t="$2/transcripts/$3"; n=1; while [ -e "$t.vtt" ] || [ -e "$t.md" ]; do n=$((n+1)); t="$2/transcripts/$3-$n"; done; mv "$1" "$t.vtt"; basename "$t"';
+// Le nom est réservé en créant le .md (création exclusive) : deux fenêtres ne peuvent pas prendre le même.
+const RESERVE = 'mkdir -p "$1/transcripts" "$1/notes" || exit 1; [ -w "$1/transcripts" ] || { echo "dossier non modifiable : $1/transcripts" >&2; exit 1; }; t="$1/transcripts/$2"; n=1; until [ ! -e "$t.vtt" ] && (set -C; : > "$t.md") 2>/dev/null; do n=$((n+1)); [ $n -le 999 ] || exit 1; t="$1/transcripts/$2-$n"; done; basename "$t"';
+const MOVE = 'mv "$1" "$2.vtt" || { rm -f "$2.md"; exit 1; }';
 
 // Dans un dépôt git ? On remonte jusqu'à un .git, sans lancer git : sur un Mac sans outils de développement,
 // /usr/bin/git ouvre la fenêtre d'installation des Command Line Tools.
-const INGIT = 'd="$1"; while [ -n "$d" ] && [ "$d" != "/" ]; do [ -e "$d/.git" ] && exit 0; d=$(dirname "$d"); done; exit 1';
-const inGit = async (dir) => { try { return (await sh(INGIT, [dir], 8000)).code === 0; } catch (_e) { return false; } };
+// Dossiers réels (liens suivis), transcripts/ et notes/ compris. 0 : dans un dépôt ; 1 : non ; autre : impossible à dire.
+const INGIT = '[ -d "$1" ] || exit 2; for p in "$1" "$1/transcripts" "$1/notes"; do [ -d "$p" ] || continue; d=$(cd -P -- "$p" && pwd -P) || exit 2; while [ -n "$d" ] && [ "$d" != "/" ]; do [ -e "$d/.git" ] && exit 0; d=$(dirname "$d"); done; done; exit 1';
+// true, false, ou null quand la vérification a échoué : dans le doute, on ne classe pas.
+const inGit = async (dir) => { try { return { 0: true, 1: false }[(await sh(INGIT, [dir], 8000)).code] ?? null; } catch (_e) { return null; } };
 const WAITING = Symbol("autorisation macOS en attente");
 const PICK = `cat "\${XDG_CONFIG_HOME:-$HOME/.config}/herdr-fg/agent" 2>/dev/null; true`;
 const sh = (script, args, timeout = 15000) => exec("sh", ["-c", script, "sh", ...args], { timeout });
@@ -85,7 +89,7 @@ export default class FgTranscripts extends View {
     this.projects = [];     // dossiers sous la racine des projets
     this.detected = null;   // projet du space actif
     this.picked = null;     // choix fait dans la tuile, jusqu'au prochain changement de projet actif
-    this.inGit = false;
+    this.inGit = null;      // dest() dans un dépôt git ? null : pas encore vérifié
     this.choosing = false;
     this.naming = false;    // saisie du nom d'un nouveau projet
     this.name = "";
@@ -99,13 +103,31 @@ export default class FgTranscripts extends View {
     this.inbox = tilde(props()?.inbox) ?? `${home()}/Downloads`;
     this.root = tilde(props()?.projects) ?? `${home()}/projets`;
     try { this.last = localStorage.getItem("dest") || null; } catch (_e) { this.last = null; }
-    cx.timer.every(4000, (cx) => { if (window()?.visible !== false && (this.waiting || this.where() !== this.cwd)) this.refresh(cx); });
+    let ticks = 0;
+    cx.timer.every(4000, (cx) => {
+      ticks += 1;
+      if (window()?.visible === false) return;
+      if (this.waiting || this.where() !== this.cwd) this.refresh(cx);
+      else if (this.unwatched && ticks % 8 === 0) { this.watch(cx); this.refresh(cx); }
+    });
+    this.watch(cx);
+    this.refresh(cx);
+  }
+
+  // Suit le dossier d'arrivée. Absent ou refusé : nouvel essai toutes les 32 s (minuterie de init).
+  watch(cx) {
+    this.unwatched = false;
     cx.spawn(async (cx) => {
       for (;;) {
-        try { await watchFolder(this.inbox); } catch (_e) { return; }   // dossier absent : relevé manuel
+        let paths;
+        try { paths = await watchFolder(this.inbox); } catch (_e) { paths = []; }
+        if (!paths.length) { this.unwatched = true; return; }
         this.refresh(cx);
       }
     });
+  }
+
+  findAgent(cx) {
     cx.spawn(async (cx) => {
       try {
         const list = (await knownAgents()).filter((a) => a.installed);
@@ -113,10 +135,9 @@ export default class FgTranscripts extends View {
         let chosen = "";
         try { chosen = (await sh(PICK, [])).stdout.trim(); } catch (_e) { /* pas de choix enregistré */ }
         this.agent = [chosen, "claude", "codex", "copilot", "opencode", "agy", "gemini"].filter(Boolean).map((k) => list.find((a) => a.key === k)).find(Boolean) ?? list[0] ?? null;
-      } catch (_e) { this.agent = null; }
+      } catch (_e) { /* on garde l'agent déjà trouvé */ }
       cx.notify();
     });
-    this.refresh(cx);
   }
 
   // Dossier du terminal actif, sur ce poste seulement : les transcriptions sont rangées ici.
@@ -131,7 +152,9 @@ export default class FgTranscripts extends View {
   dest() { return this.picked ?? this.detected ?? this.last; }
 
   refresh(cx) {
-    if (this.busy) return;
+    if (this.busy) { this.again = true; return; }   // un .vtt arrivé pendant une opération : relevé juste après
+    this.again = false;
+    if (!this.agent) this.findAgent(cx);   // un agent installé depuis
     this.busy = "relevé";
     this.cwd = this.where();
     cx.notify();
@@ -162,12 +185,13 @@ export default class FgTranscripts extends View {
         const here = this.spaceFolder();
         // Un space ouvert sur un dépôt de code n'est pas un projet : on garde alors le dernier projet choisi.
         if (!this.detected && here && here !== home()) {
-          if (!(await inGit(here))) this.detected = here;
+          if ((await inGit(here)) === false) this.detected = here;
         }
         if (this.detected !== before) this.picked = null;
         await this.checkDest();
       } catch (e) { if (e !== WAITING) this.note = { ok: false, text: String(e?.message ?? e).slice(0, 160) }; }
       this.busy = null;
+      if (this.again) this.refresh(cx);
       cx.notify();
     });
   }
@@ -175,9 +199,10 @@ export default class FgTranscripts extends View {
   // Jamais dans un dépôt git : une transcription ne doit pas pouvoir être commitée chez un client.
   async checkDest() {
     const d = this.dest();
-    this.inGit = false;
+    this.inGit = null;
     if (!d) return;
-    this.inGit = await inGit(d);
+    const r = await inGit(d);
+    if (this.dest() === d) { this.inGit = r; this.unsure = r === null; }
   }
 
   choose(cx, folder) {
@@ -186,6 +211,7 @@ export default class FgTranscripts extends View {
       const d = folder ?? await pickFolder({ prompt: "Dossier du projet" });
       if (d) {
         this.picked = d.replace(/\/+$/, "");
+        this.inGit = null; this.unsure = false;
         this.last = this.picked;
         try { localStorage.setItem("dest", this.picked); } catch (_e) { /* non mémorisé */ }
         await this.checkDest();
@@ -197,7 +223,7 @@ export default class FgTranscripts extends View {
 
   take(cx, f, mode) {
     const dest = this.dest();
-    if (this.busy || !dest || this.inGit) return;
+    if (this.busy || !dest || this.inGit !== false) return;
     this.busy = "classement";
     this.note = null;
     cx.notify();
@@ -208,17 +234,25 @@ export default class FgTranscripts extends View {
         const date = day(f.mtime);
         const md = vttToMarkdown(vtt, f.name.replace(/\.vtt$/i, ""), date);
         if (!md.turns) throw new Error("aucune réplique trouvée : est-ce bien une transcription ?");
-        const r = await sh(IMPORT, [f.path, dest, `${date}-${slug(f.name)}`]);
+        // Revérifié juste avant d'écrire : le dossier a pu changer depuis l'affichage.
+        const git = await inGit(dest);
+        if (git !== false) { this.inGit = git; throw new Error(git ? "ce dossier est dans un dépôt git" : "impossible de vérifier que ce dossier n'est pas dans un dépôt git"); }
+        const r = await sh(RESERVE, [dest, `${date}-${slug(f.name)}`]);
         const name = r.stdout.trim();
         if (r.code !== 0 || !name) throw new Error((r.stderr || "classement impossible").trim().split("\n").pop());
-        await writeTextFile(`${dest}/transcripts/${name}.md`, md.text, null);
+        // Le markdown d'abord, l'original ensuite : si l'un des deux échoue, le .vtt est toujours dans le dossier d'arrivée.
+        const to = `${dest}/transcripts/${name}`;
+        try { await writeTextFile(`${to}.md`, md.text, ""); } catch (e) { await sh('rm -f "$1"', [`${to}.md`]).catch(() => {}); throw e; }
+        const mv = await sh(MOVE, [f.path, to], 60000);
+        if (mv.code !== 0) throw new Error((mv.stderr || "déplacement impossible").trim().split("\n").pop());
         this.dropped = this.dropped.filter((p) => p !== f.path);
         this.files = this.files.filter((x) => x.path !== f.path);
         const task = this.agent ? TASKS[mode] : null;
-        if (task) run("tab.new", { name: task.tab, folder: dest, argv: this.agent.run, task: task.ask(name) });
+        if (task) localTab({ name: task.tab, folder: dest, argv: this.agent.run, task: task.ask(name) });
         this.note = { ok: true, text: `Classé dans ${base(dest)}/transcripts/${name}.md` + (task ? ` · ${this.agent.name} écrit ${task.out(name)}` : "") };
       } catch (e) { this.note = { ok: false, text: String(e?.message ?? e).slice(0, 160) }; }
       this.busy = null;
+      if (this.again) this.refresh(cx);
       cx.notify();
     });
   }
@@ -254,7 +288,7 @@ export default class FgTranscripts extends View {
         const r = await sh(MKPROJ, [this.root, slug(name)]);
         const path = r.stdout.trim();
         if (r.code !== 0 || !path) throw new Error((r.stderr || "création impossible").trim().split("\n").pop());
-        run("space.new", { name, folder: path });
+        run("space.new", { name, folder: path, machine: "" });
         this.picked = path;
         this.last = path;
         try { localStorage.setItem("dest", path); } catch (_e) { /* non mémorisé */ }
@@ -308,7 +342,7 @@ export default class FgTranscripts extends View {
   render() {
     const t = theme();
     const text = (c, v) => div().text_size(11.5).text_color(c).child(v);
-    const ready = Boolean(this.dest()) && !this.inGit && !this.busy;
+    const ready = Boolean(this.dest()) && this.inGit === false && !this.busy;
     const shown = this.files.slice(0, MAX);
     return v_flex().id("fg-tr-root").size_full().bg(t.chrome).text_color(t.foreground)
       .on_drop((e, cx) => {
@@ -318,7 +352,7 @@ export default class FgTranscripts extends View {
         this.refresh(cx);
       })
       .child(h_flex().id("fg-tr-head").h(38).px(14).gap(8).flex_none().items_center()
-        .on_click((_e, cx) => this.refresh(cx))
+        .on_click((_e, cx) => { this.findAgent(cx); this.refresh(cx); })
         .child(div().text_size(10.5).font_family(MONO).font_semibold().text_color(t.accent).child("TRANSCRIPTIONS"))
         .when(this.files.length > 0, (el) => el.child(div().text_size(10.5).font_family(MONO).text_color(t.dim).child(`${this.files.length} en attente`)))
         .children(this.up.render(t))
@@ -327,6 +361,7 @@ export default class FgTranscripts extends View {
       .child(v_flex().id("fg-tr-body").flex_1().min_h(0).px(14).pb(12).gap(8).overflow_y_scrollbar()
         .children(this.destination(t))
         .when(this.inGit, (el) => el.child(text(t.ansi1, "Ce dossier est un dépôt git : une transcription n'y est jamais rangée. Choisis un projet dans la liste, ou crée-le : « Nouveau projet… ».")))
+        .when(Boolean(this.unsure), (el) => el.child(text(t.ansi1, "Impossible de vérifier que ce dossier n'est pas dans un dépôt git : rien n'y est classé. Clique l'en-tête pour réessayer.")))
         .when(Boolean(this.note), (el) => el.child(text(this.note?.ok ? t.muted : t.ansi1, this.note?.text ?? "")))
         .when(!this.files.length && !this.busy, (el) => el.child(text(t.dim, `Aucun .vtt dans ${base(this.inbox ?? "")}. Dans Teams : Récap de la réunion, Transcription, Télécharger (.vtt). Ou dépose un fichier ici.`)))
         .children(shown.map((f, i) => this.file(t, f, i, ready)))
