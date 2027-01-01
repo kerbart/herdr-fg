@@ -56,7 +56,6 @@ fi
 # 5. Mirror on sdlc-forge.com (Caddy serves the folder as is).
 mkdir -p "$SITE_ROOT/herdr"
 rsync -a --delete --exclude=/modules/ --exclude=/www/ dist/ "$SITE_ROOT/herdr/"
-python3 tools/pages.py dist "$SITE_ROOT/herdr"
 for t in herdr autodiscovery burn transcripts brand; do
   mkdir -p "$SITE_ROOT/$t"; cp dist/www/$t/install.sh "$SITE_ROOT/$t/install.sh.new" && mv "$SITE_ROOT/$t/install.sh.new" "$SITE_ROOT/$t/install.sh"
   [ "$t" = herdr ] || cp dist/www/$t/version "$SITE_ROOT/$t/version"
@@ -77,6 +76,8 @@ if [ -n "$CV" ] && [ "$(cat "$SITE_ROOT/ctxq/version" 2>/dev/null)" != "$CV" ]; 
   printf '%s\n' "$CV" > "$SITE_ROOT/ctxq/version"
 fi
 cp dist/www/ctxq/install.sh "$SITE_ROOT/ctxq/install.sh"
+# Pages: after the version files above, which they show.
+python3 tools/pages.py dist "$SITE_ROOT/herdr"
 # robots.txt, sitemap.xml, llms.txt of the site, from the pages just written (generator kept with the site).
 if [ -f "$SITE_ROOT/../seo.py" ]; then python3 "$SITE_ROOT/../seo.py"; fi
 echo "online: https://sdlc-forge.com/{herdr,ctxq,lmstfy,autodiscovery,burn,transcripts}/install.sh · herdr-fg $V · lmstfy $LV · ctxq ${CV:-?}"
