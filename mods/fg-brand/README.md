@@ -1,9 +1,9 @@
-# fg-brand — SDLC Forge header
+# fg-brand: the SDLC Forge header for Herdr
 
 **The layout's header: the SDLC Forge logo, light or dark.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-brand/) · [brand on sdlc-forge.com](https://sdlc-forge.com/brand/)
 
-The layout's header: the SDLC Forge logo, in its light or dark version depending on the theme. No command, nothing on
-the network. The `fg-dark` and `fg-light` themes (orange `#F25C1F`) come with the full layout.
+The layout's header: the SDLC Forge logo, in its light or dark version depending on the theme. Once a day it reads
+its latest version number from sdlc-forge.com (`SDLC_FORGE_QUIET=1` turns it off). The `fg-dark` and `fg-light` themes (orange `#F25C1F`) come with the full layout.
 
 ## In Herdr, with the SDLC Forge layout
 
@@ -39,13 +39,12 @@ Not applicable: it is a Herdr visual element. The logos (`logo-dark.png`, `logo-
 
 ## Part of SDLC Forge
 
-Small, local-first tools that give a coding agent the context it is missing. Each one works on its own; together they
-make the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
+Small, local-first tools that give a coding agent the context it is missing. Use one alone, or all of them with the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
 
 | | Tool | What it does |
 |---|---|---|
-| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://github.com/kerbart/ctxq) | Indexes docs, live inventories and code; agents ask over MCP and get short, sourced passages |
-| <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://github.com/kerbart/lmstfy) | Detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires them to the agent |
+| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://github.com/kerbart/ctxq) | Indexes docs, Office files, PDFs and code; the agent gets the passage, with its file and line |
+| <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://github.com/kerbart/lmstfy) | Connects your agent to the tools a repository uses: Jira, GitLab, Confluence, Microsoft Teams, Sentry… |
 | <img src="https://sdlc-forge.com/assets/burn-192.png" width="28" alt=""> | [**Burn**](https://github.com/kerbart/herdr-fg/tree/main/mods/fg-burn) | Estimated energy, water and CO₂e of your agents, read from local logs |
 | <img src="https://sdlc-forge.com/assets/favicon.png" width="28" alt=""> | [**herdr-fg**](https://github.com/kerbart/herdr-fg) | The [Herdr](https://herdr.dev) layout that brings them together, with the agent you choose |
 

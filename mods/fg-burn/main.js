@@ -20,14 +20,14 @@ const LED_W = 10;        // ampoule LED
 const RUN = 'PATH="$HOME/.local/bin:$HOME/.local/share/node/bin:$HOME/.opencode/bin:/opt/homebrew/bin:/usr/local/bin:$PATH" exec node "$1"';
 
 const kilo = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : n >= 1e3 ? `${Math.round(n / 1e3)} k` : String(Math.round(n));
-const fr = (n, d = 1) => n.toFixed(d).replace(".", ",").replace(/,0+$/, "");
+const dec = (n, d = 1) => n.toFixed(d).replace(/\.0+$/, "");
 // Petites valeurs lisibles : jamais « 0 g » ni « 0.0 km » quand il s'est passé quelque chose.
-const wh = (n) => n >= 1000 ? `${fr(n / 1000, n >= 10000 ? 0 : 1)} kWh` : n >= 10 ? `${Math.round(n)} Wh` : `${fr(n)} Wh`;
-const grams = (n) => n >= 1000 ? `${fr(n / 1000)} kg` : n >= 10 ? `${Math.round(n)} g` : n >= 0.1 ? `${fr(n)} g` : `${Math.max(1, Math.round(n * 1000))} mg`;
-const liters_fmt = (l) => l >= 10 ? `${Math.round(l)} L` : l >= 1 ? `${fr(l)} L` : l >= 0.01 ? `${Math.round(l * 100)} cl` : `${Math.max(1, Math.round(l * 1000))} ml`;
-const dist = (km) => km >= 10 ? `${Math.round(km)} km` : km >= 1 ? `${fr(km)} km` : `${Math.max(1, Math.round(km * 1000))} m`;
-const duration = (h) => h >= 10 ? `${Math.round(h)} h` : h >= 1 ? `${fr(h)} h` : h * 60 >= 1 ? `${Math.round(h * 60)} min` : `${Math.max(1, Math.round(h * 3600))} s`;
-const charge = (n) => n >= 2 ? `${Math.round(n)} charges de téléphone` : n >= 1 ? `${fr(n)} charge de téléphone` : `${Math.max(1, Math.round(n * 100))} % d'une charge de téléphone`;
+const wh = (n) => n >= 1000 ? `${dec(n / 1000, n >= 10000 ? 0 : 1)} kWh` : n >= 10 ? `${Math.round(n)} Wh` : `${dec(n)} Wh`;
+const grams = (n) => n >= 1000 ? `${dec(n / 1000)} kg` : n >= 10 ? `${Math.round(n)} g` : n >= 0.1 ? `${dec(n)} g` : `${Math.max(1, Math.round(n * 1000))} mg`;
+const liters_fmt = (l) => l >= 10 ? `${Math.round(l)} L` : l >= 1 ? `${dec(l)} L` : l >= 0.01 ? `${Math.round(l * 100)} cl` : `${Math.max(1, Math.round(l * 1000))} ml`;
+const dist = (km) => km >= 10 ? `${Math.round(km)} km` : km >= 1 ? `${dec(km)} km` : `${Math.max(1, Math.round(km * 1000))} m`;
+const duration = (h) => h >= 10 ? `${Math.round(h)} h` : h >= 1 ? `${dec(h)} h` : h * 60 >= 1 ? `${Math.round(h * 60)} min` : `${Math.max(1, Math.round(h * 3600))} s`;
+const charge = (n) => n >= 2 ? `${Math.round(n)} phone charges` : n >= 1 ? `${dec(n)} phone charge` : `${Math.max(1, Math.round(n * 100))}% of a phone charge`;
 
 export default class FgBurn extends View {
   init(_props, cx) {
@@ -76,12 +76,12 @@ export default class FgBurn extends View {
   body(t) {
     const text = (c, v) => div().text_size(11.5).text_color(c).child(v);
     if (this.error) return [text(t.ansi1, this.error)];
-    if (!this.data) return [text(t.dim, "Relevé en cours…")];
+    if (!this.data) return [text(t.dim, "Reading the logs…")];
     const key = this.week ? "d7" : "d1";
     const rows = this.data.agents.map((a) => ({ a, u: a[key], e: this.energy(a[key]) })).filter((x) => x.e > 0).sort((x, y) => y.e - x.e);
     const total = rows.reduce((s, x) => s + x.e, 0);
     const out = [];
-    if (!rows.length) out.push(text(t.muted, this.week ? "Aucune activité d'agent relevée sur 7 jours." : "Aucune activité d'agent aujourd'hui."));
+    if (!rows.length) out.push(text(t.muted, this.week ? "No agent activity in the last 7 days." : "No agent activity in the last 24 hours."));
     else out.push(this.kpis(t, rows, total), this.alike(t, total), this.split(t, rows, total));
     for (const n of this.data.notes ?? []) out.push(div().text_size(10.5).text_color(t.dim).child(n));
     return out;
@@ -92,14 +92,14 @@ export default class FgBurn extends View {
     const co2 = total * this.k.g_per_kwh / 1000;
     const liters = total / 1000 * this.k.l_per_kwh;
     const sum = (f) => rows.reduce((s, x) => s + x.u[f], 0);
-    const tokens = `${kilo(sum("out"))} tokens générés · ${kilo(sum("in"))} lus · ${kilo(sum("cache"))} en cache`;
+    const tokens = `${kilo(sum("out"))} tokens generated · ${kilo(sum("in"))} read · ${kilo(sum("cache"))} cached`;
     const kpi = (id, icon, value, label, tip) => v_flex().id(id).flex_1().min_w(0).gap(2).px(8).py(6).rounded(8).bg(t.surface).tooltip(tip)
       .child(h_flex().gap(4).items_center().text_size(10).font_family(MONO).text_color(t.dim).child(icon).child(label))
       .child(div().text_size(17).font_family(HEAD).font_semibold().truncate().child(value));
     return h_flex().gap(6).w_full()
-      .child(kpi("burn-kpi-wh", "⚡", wh(total), "énergie", `${tokens}\n${this.k.wh_out} Wh / 1 000 générés, ${this.k.wh_in} lus, ${this.k.wh_cache} en cache`))
-      .child(kpi("burn-kpi-co2", "🌍", grams(co2), "CO₂e", `${this.k.g_per_kwh} g CO₂e par kWh (réglable : g_per_kwh)`))
-      .child(kpi("burn-kpi-l", "💧", liters_fmt(liters), "eau", `${this.k.l_per_kwh} L par kWh : refroidissement et production d'électricité`));
+      .child(kpi("burn-kpi-wh", "⚡", wh(total), "energy", `${tokens}\n${this.k.wh_out} Wh per 1,000 generated, ${this.k.wh_in} read, ${this.k.wh_cache} cached`))
+      .child(kpi("burn-kpi-co2", "🌍", grams(co2), "CO₂e", `${this.k.g_per_kwh} g CO₂e per kWh (setting: g_per_kwh)`))
+      .child(kpi("burn-kpi-l", "💧", liters_fmt(liters), "water", `${this.k.l_per_kwh} L per kWh: cooling and power generation`));
   }
 
   // « C'est comme… » : un seul équivalent à la fois, qui change doucement ; clic pour le suivant.
@@ -107,16 +107,16 @@ export default class FgBurn extends View {
     const co2 = total * this.k.g_per_kwh / 1000;
     const list = [
       ["📱", charge(total / PHONE_WH)],
-      ["🚗", `${dist(co2 / CAR_G_KM)} en voiture essence`],
-      ["💡", `${duration(total / LED_W)} d'ampoule LED ${LED_W} W`],
+      ["🚗", `${dist(co2 / CAR_G_KM)} by petrol car`],
+      ["💡", `${duration(total / LED_W)} of a ${LED_W} W LED bulb`],
     ];
     const i = this.view % list.length;
     const [icon, label] = list[i];
     return h_flex().id("burn-alike").gap(6).items_center().px(2).text_size(11.5).text_color(t.muted)
-      .tooltip("Équivalent suivant").hover((s) => s.text_color(t.foreground))
+      .tooltip("Next comparison").hover((s) => s.text_color(t.foreground))
       .on_click((_e, cx) => { this.view++; cx.notify(); })
       .child(div().flex_none().child(icon))
-      .child(div().flex_1().min_w(0).truncate().child(`c'est comme ${label}`))
+      .child(div().flex_1().min_w(0).truncate().child(`like ${label}`))
       .child(h_flex().flex_none().gap(3).children(list.map((_, k) => div().size(4).rounded(2).bg(k === i ? t.accent : t.border))));
   }
 
@@ -129,7 +129,7 @@ export default class FgBurn extends View {
         .children(rows.map((x, k) => div().h_full().bg(c(k)).w(`${Math.max(2, x.e / total * 100)}%`))))
       .child(h_flex().flex_wrap().gap_x(10).gap_y(2).text_size(10.5).font_family(MONO).text_color(t.muted)
         .children(rows.map((x, k) => h_flex().id(`burn-a-${x.a.id}`).gap(4).items_center()
-          .tooltip(`${kilo(x.u.out)} générés · ${kilo(x.u.in)} lus · ${kilo(x.u.cache)} en cache`)
+          .tooltip(`${kilo(x.u.out)} generated · ${kilo(x.u.in)} read · ${kilo(x.u.cache)} cached`)
           .child(div().size(6).rounded(3).bg(c(k))).child(`${x.a.name} ${wh(x.e)}`))));
   }
 
@@ -142,12 +142,12 @@ export default class FgBurn extends View {
       .child(h_flex().id("fg-burn-head").h(38).px(14).gap(8).flex_none().items_center()
         .child(image("mods/fg-burn/icon.png").w(16).h(16).flex_none())
         .child(div().id("burn-title").text_size(10.5).font_family(MONO).font_semibold().text_color(t.accent)
-          .tooltip("Énergie, CO₂e et eau estimés de tes agents (pas une mesure). Clic : relever maintenant.")
+          .tooltip("Estimated energy, CO₂e and water of your agents (not a measurement). Click: read the logs now.")
           .on_click((_e, cx) => this.refresh(cx)).child("BURN"))
         .children(this.up.render(t))
         .child(div().flex_1())
         .when(this.busy, (el) => el.child(div().text_size(10.5).font_family(MONO).text_color(t.dim).child(div().frames(SPIN, 90))))
-        .child(h_flex().gap(2).child(seg("burn-24h", "24 h", !this.week, false)).child(seg("burn-7j", "7 j", this.week, true))))
+        .child(h_flex().gap(2).child(seg("burn-24h", "24 h", !this.week, false)).child(seg("burn-7j", "7 d", this.week, true))))
       .child(v_flex().id("fg-burn-body").flex_1().min_h(0).px(14).pb(12).gap(9).overflow_y_scrollbar().children(this.body(t)));
   }
 }

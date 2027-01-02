@@ -1,4 +1,4 @@
-# fg-burn — Burn
+# fg-burn: energy, water and CO₂e of your coding agents
 
 **Estimated energy, water and CO₂e of your coding agents, from local logs.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-burn/) · [burn on sdlc-forge.com](https://sdlc-forge.com/burn/)
 
@@ -17,7 +17,7 @@ Energy, water and CO₂e **estimated** for the agents on this machine, over 24 h
 `~/.copilot/session-state/*/events.jsonl` (GitHub Copilot CLI), `~/.grok/sessions/*/*/usage.json` (Grok CLI) and
 `~/.gemini/antigravity-cli/conversations/*.db` (agy, the Antigravity CLI; read with `node:sqlite`, or `sqlite3` on older Node).
 
-**What leaves the machine**: nothing. No token or credential is read.
+**What leaves the machine**: nothing from your logs, and no token or credential is read. Once a day the tile reads its latest version number from sdlc-forge.com (`SDLC_FORGE_QUIET=1` turns it off).
 
 **Coefficients** (block props, or the `FG_BURN` variable outside Herdr), per thousand tokens:
 
@@ -62,20 +62,18 @@ It downloads the tile and puts it in
 
 ```sh
 curl -fsSL https://sdlc-forge.com/burn/install.sh | sh        # installs the fg-burn command (needs Node.js ≥ 20)
-fg-burn                                    # today · --week for 7 days · --json for a script
+fg-burn                                    # last 24 hours · --week for 7 days · --json for a script
 ```
 
 The same maths as the tile. `FG_BURN='{"g_per_kwh":60}' fg-burn` for a low-carbon grid.
 
-Output (labels are in French for now):
-
 ```
-Burn — aujourd'hui (estimation)
-  Énergie  0,95 kWh
-    Claude Code  ███████████████████· 0,92 kWh
-    Codex        █··················· 0,03 kWh
-  Eau      1,7 L   (1.8 L / kWh : refroidissement + production d'électricité)
-  CO₂e     0,33 kg (350 g / kWh) ≈ 1,7 km en voiture essence
+Burn · last 24 hours (estimate)
+  Energy   0.95 kWh
+    Claude Code  ███████████████████· 0.92 kWh
+    Codex        █··················· 0.03 kWh
+  Water    1.7 L   (1.8 L / kWh: cooling + power generation)
+  CO₂e     0.33 kg (350 g / kWh) ≈ 1.7 km by petrol car
 ```
 
 In Claude Code, a `/burn` command: `~/.claude/commands/burn.md` containing `` !`fg-burn` `` and “Comment on this in two lines.”
@@ -86,13 +84,12 @@ In Claude Code, a `/burn` command: `~/.claude/commands/burn.md` containing `` !`
 
 ## Part of SDLC Forge
 
-Small, local-first tools that give a coding agent the context it is missing. Each one works on its own; together they
-make the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
+Small, local-first tools that give a coding agent the context it is missing. Use one alone, or all of them with the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
 
 | | Tool | What it does |
 |---|---|---|
-| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://github.com/kerbart/ctxq) | Indexes docs, live inventories and code; agents ask over MCP and get short, sourced passages |
-| <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://github.com/kerbart/lmstfy) | Detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires them to the agent |
+| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://github.com/kerbart/ctxq) | Indexes docs, Office files, PDFs and code; the agent gets the passage, with its file and line |
+| <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://github.com/kerbart/lmstfy) | Connects your agent to the tools a repository uses: Jira, GitLab, Confluence, Microsoft Teams, Sentry… |
 | <img src="https://sdlc-forge.com/assets/burn-192.png" width="28" alt=""> | [**Burn**](https://github.com/kerbart/herdr-fg/tree/main/mods/fg-burn) | Estimated energy, water and CO₂e of your agents, read from local logs |
 | <img src="https://sdlc-forge.com/assets/favicon.png" width="28" alt=""> | [**herdr-fg**](https://github.com/kerbart/herdr-fg) | The [Herdr](https://herdr.dev) layout that brings them together, with the agent you choose |
 

@@ -466,27 +466,27 @@
                 {
                   "id": "fg-agents",
                   "label": "agents",
-                  "tip": "la tuile Agents"
+                  "tip": "the Agents tile"
                 },
                 {
                   "id": "fg-lmstfy",
                   "label": "lmstfy",
-                  "tip": "la tuile lmstfy"
+                  "tip": "the lmstfy tile"
                 },
                 {
                   "id": "fg-burn",
                   "label": "burn",
-                  "tip": "la tuile Burn"
+                  "tip": "the Burn tile"
                 },
                 {
                   "id": "fg-ctxq",
                   "label": "ctxq",
-                  "tip": "la tuile ctxq"
+                  "tip": "the ctxq tile"
                 },
                 {
                   "id": "fg-transcripts",
                   "label": "vtt",
-                  "tip": "la tuile Transcriptions"
+                  "tip": "the Transcripts tile"
                 }
               ]
             }

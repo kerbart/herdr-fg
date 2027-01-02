@@ -11,7 +11,7 @@ Z="$HOME/.oh-my-zsh"
 
 if [ -d "$Z" ] || [ -f "$HOME/.p10k.zsh" ] || [ -f "$HOME/.config/starship.toml" ] || [ -d "$HOME/.zprezto" ] \
    || { [ -f "$RC" ] && grep -q -i -E 'oh-my-zsh|powerlevel|p10k|starship|prezto|zinit|antigen|antidote|^[[:space:]]*(export[[:space:]]+)?(PROMPT|PS1)=' "$RC"; }; then
-  skip "terminal déjà personnalisé : laissé tel quel"
+  skip "your terminal is already customised: left as is"
   exit 0
 fi
 
@@ -27,17 +27,17 @@ build() {
   fetch zsh-users/zsh-syntax-highlighting "$t/omz/custom/plugins/zsh-syntax-highlighting"
 }
 t=$(mktemp -d)
-if ! run "oh-my-zsh, powerlevel10k et deux plugins" build "$t"; then rm -rf "${t:?}"; exit 1; fi
+if ! run "oh-my-zsh, powerlevel10k and two plugins" build "$t"; then rm -rf "${t:?}"; exit 1; fi
 mv "$t/omz" "$Z"; rm -rf "${t:?}"
 cp "$SRC/shell/p10k.zsh" "$HOME/.p10k.zsh"
 
 [ -f "$RC" ] && cp "$RC" "$RC.avant-herdr-fg"
 tmp=$(mktemp)
 cat > "$tmp" <<'RC'
-# >>> herdr-fg : style du terminal (oh-my-zsh + powerlevel10k). Retirer ce bloc suffit à revenir en arrière.
+# >>> herdr-fg: terminal style (oh-my-zsh + powerlevel10k). Remove this block to go back.
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="powerlevel10k/powerlevel10k"
-zstyle ':omz:update' mode disabled   # installé sans git : ses mises à jour ne passeraient pas
+zstyle ':omz:update' mode disabled   # installed without git: its updates would fail
 plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
 source "$ZSH/oh-my-zsh.sh"
 [[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
@@ -46,4 +46,4 @@ source "$ZSH/oh-my-zsh.sh"
 RC
 [ -f "$RC" ] && cat "$RC" >> "$tmp"
 mv "$tmp" "$RC"
-ok "style appliqué aux nouveaux terminaux$( [ -f "$RC.avant-herdr-fg" ] && echo " (ancien ~/.zshrc gardé en ~/.zshrc.avant-herdr-fg)")"
+ok "style applied to new terminals$( [ -f "$RC.avant-herdr-fg" ] && echo " (your previous ~/.zshrc is kept as ~/.zshrc.avant-herdr-fg)")"

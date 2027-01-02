@@ -1,12 +1,13 @@
-# fg-ctxq — ctxq
+# fg-ctxq: your project, indexed for your agent
 
-**The ctxq index of the project you are in, kept in sync.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-ctxq/) · [ctxq on sdlc-forge.com](https://sdlc-forge.com/ctxq/)
+**Shows the ctxq index of the project you are in, and keeps it up to date.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg) · [all tiles](https://sdlc-forge.com/herdr/modules/) · [web page](https://sdlc-forge.com/herdr/modules/fg-ctxq/) · [ctxq on sdlc-forge.com](https://sdlc-forge.com/ctxq/)
 
-The [ctxq](https://sdlc-forge.com/ctxq/) index of the project the active terminal is in: installed or not, indexed or not, how fresh.
+[ctxq](https://sdlc-forge.com/ctxq/) indexes docs, Office files, PDFs, transcripts and code, and answers your agent over MCP with
+the passage, its file and its line. The tile shows whether the active project is indexed, and how fresh the index is.
 `ctxq status` on every folder change, `ctxq sync` when it changes (at most once a minute). On click: install ctxq,
 index, `ctxq setup` (writes `.mcp.json` and `AGENTS.md` into the folder).
 
-**What leaves the machine**: nothing by default (local embeddings). Switching to Ollama opens a tab to set it up.
+**What leaves the machine**: nothing from your project by default: keyword search and the index run locally. Once a day the tile reads its latest version number from sdlc-forge.com (`SDLC_FORGE_QUIET=1` turns it off). Switching to Ollama opens a tab to set it up.
 
 ## In Herdr, with the SDLC Forge layout
 
@@ -55,13 +56,12 @@ The agent then asks ctxq over MCP instead of walking the files. Remove: `ctxq se
 
 ## Part of SDLC Forge
 
-Small, local-first tools that give a coding agent the context it is missing. Each one works on its own; together they
-make the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
+Small, local-first tools that give a coding agent the context it is missing. Use one alone, or all of them with the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
 
 | | Tool | What it does |
 |---|---|---|
-| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://github.com/kerbart/ctxq) | Indexes docs, live inventories and code; agents ask over MCP and get short, sourced passages |
-| <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://github.com/kerbart/lmstfy) | Detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires them to the agent |
+| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://github.com/kerbart/ctxq) | Indexes docs, Office files, PDFs and code; the agent gets the passage, with its file and line |
+| <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://github.com/kerbart/lmstfy) | Connects your agent to the tools a repository uses: Jira, GitLab, Confluence, Microsoft Teams, Sentry… |
 | <img src="https://sdlc-forge.com/assets/burn-192.png" width="28" alt=""> | [**Burn**](https://github.com/kerbart/herdr-fg/tree/main/mods/fg-burn) | Estimated energy, water and CO₂e of your agents, read from local logs |
 | <img src="https://sdlc-forge.com/assets/favicon.png" width="28" alt=""> | [**herdr-fg**](https://github.com/kerbart/herdr-fg) | The [Herdr](https://herdr.dev) layout that brings them together, with the agent you choose |
 

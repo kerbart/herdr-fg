@@ -18,7 +18,7 @@ const day = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${two(d
 function slug(name) {
   let s = name.replace(/\.vtt$/i, "").replace(/\s*\(\d+\)$/, "");
   try { s = s.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch { /* tel quel */ }
-  return s.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "reunion";
+  return s.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "meeting";
 }
 // WebVTT -> markdown : un paragraphe par prise de parole, les répliques consécutives d'une même personne réunies.
 function vttToMarkdown(vtt, title, date) {
@@ -36,15 +36,16 @@ function vttToMarkdown(vtt, title, date) {
     if (last && last.who === who) last.text += " " + text;
     else turns.push({ who, start, text });
   }
-  const body = turns.map((t) => `**${t.who ?? "Intervenant inconnu"}** (${t.start}) : ${t.text}`).join("\n\n");
-  return { turns: turns.length, text: `# ${title}\n\nTranscription Teams du ${date}.\n\n${body}\n` };
+  const body = turns.map((t) => `**${t.who ?? "Unknown speaker"}** (${t.start}): ${t.text}`).join("\n\n");
+  return { turns: turns.length, text: `# ${title}\n\nTeams transcript, ${date}.\n\n${body}\n` };
 }
-const RULES = "N'écris que ce que la transcription dit : ce qui manque (une échéance, un responsable) est marqué « non précisé ». " +
-  "Garde les noms tels qu'ils apparaissent. Ne modifie aucun autre fichier.";
+const RULES = "Write in the language of the meeting. Only write what the transcript says: mark what is missing (a due date, an owner) as “not stated”, in that language. " +
+  "Keep the names as they appear. Change no other file.";
 const TASKS = {
-  resume: (n) => `Lis transcripts/${n}.md, la transcription d'une réunion Teams. Écris notes/${n}.md avec : un résumé en cinq lignes au plus, les décisions prises, les actions (qui, quoi, pour quand), les questions restées ouvertes. ${RULES}`,
-  actions: (n) => `Lis transcripts/${n}.md, la transcription d'une réunion Teams. Écris notes/${n}-actions.md : la liste des actions décidées, une ligne par action (qui, quoi, pour quand), avec l'horodatage du passage qui la fonde. ${RULES}`,
+  resume: (n) => `Read transcripts/${n}.md, the transcript of a Teams meeting. Write notes/${n}.md with: a summary of five lines at most, the decisions made, the actions (who, what, by when), the questions left open. ${RULES}`,
+  actions: (n) => `Read transcripts/${n}.md, the transcript of a Teams meeting. Write notes/${n}-actions.md: the list of actions decided, one line each (who, what, by when), with the timestamp of the passage it comes from. ${RULES}`,
 };
+TASKS.minutes = TASKS.resume;   // « resume » : l'ancien nom, toujours accepté
 const die = (m) => { console.error(m); process.exit(1); };
 const args = process.argv.slice(2), ALLOW = args.includes("--allow-git");
 const [cmd, a, b] = args.filter((x) => x !== "--allow-git");
@@ -58,17 +59,17 @@ if (cmd && cmd !== "-h" && cmd !== "--help") sf.updateNotice("transcripts", VERS
 
 if (cmd === "list") {
   const dir = resolve(a ?? join(homedir(), "Downloads"));
-  let fs = []; try { fs = readdirSync(dir).filter((f) => /\.vtt$/i.test(f)); } catch { die(`Dossier illisible : ${dir}`); }
+  let fs = []; try { fs = readdirSync(dir).filter((f) => /\.vtt$/i.test(f)); } catch { die(`Cannot read this folder: ${dir}`); }
   for (const f of fs) { const p = join(dir, f); console.log(`${day(statSync(p).mtimeMs)}\t${p}`); }
-  if (!fs.length) console.error(`Aucune transcription .vtt dans ${dir}`);
+  if (!fs.length) console.error(`No .vtt transcript in ${dir}`);
 } else if (cmd === "import" && a && b) {
   const src = resolve(a), proj = resolve(b);
   let near = proj; while (!existsSync(near)) near = dirname(near);   // projet pas encore créé
   if (!ALLOW && [near, join(proj, "transcripts"), join(proj, "notes")].some((d) => existsSync(d) && inGit(d)))
-    die(`${proj} est dans un dépôt git : une transcription pourrait partir avec un commit. Choisis un autre dossier, ou ajoute --allow-git.`);
+    die(`${proj} is inside a git repository: a transcript could leave with a commit. Choose another folder, or add --allow-git.`);
   const vtt = readFileSync(src, "utf8"), date = day(statSync(src).mtimeMs);
   const md = vttToMarkdown(vtt, basename(src).replace(/\.vtt$/i, ""), date);
-  if (!md.turns) die("Aucune réplique trouvée : est-ce bien une transcription ?");
+  if (!md.turns) die("No speech found: is this a transcript?");
   mkdirSync(join(proj, "transcripts"), { recursive: true }); mkdirSync(join(proj, "notes"), { recursive: true });
   // Création exclusive du .md : le nom est réservé, deux imports simultanés ne peuvent pas prendre le même.
   const stem = `${date}-${slug(basename(src))}`, at = (x, ext) => join(proj, "transcripts", `${x}.${ext}`);
@@ -84,10 +85,10 @@ if (cmd === "list") {
     try { renameSync(src, dst); } catch (e) { if (e.code !== "EXDEV") throw e; copyFileSync(src, dst); unlinkSync(src); }   // autre disque
   } catch (e) { unlinkSync(at(name, "md")); throw e; }
   console.log(name);
-  console.error(`Classé : ${proj}/transcripts/${name}.md (${md.turns} prises de parole)`);
+  console.error(`Filed: ${proj}/transcripts/${name}.md (${md.turns} speaker turns)`);
 } else if (cmd === "prompt" && TASKS[a] && b) {
   console.log(TASKS[a](b));
 } else {
-  console.log("fg-transcripts list [folder]                     .vtt files waiting (default ~/Downloads)\nfg-transcripts import <file.vtt> <project>      → project/transcripts/YYYY-MM-DD-name.vtt + .md\n                                                (refused inside a git repository, unless --allow-git)\nfg-transcripts prompt resume|actions <name>     the instruction for your agent (run it in the project)\nfg-transcripts --version · fg-transcripts update");
+  console.log("fg-transcripts list [folder]                     .vtt files waiting (default ~/Downloads)\nfg-transcripts import <file.vtt> <project>      → project/transcripts/YYYY-MM-DD-name.vtt + .md\n                                                (refused inside a git repository, unless --allow-git)\nfg-transcripts prompt minutes|actions <name>    the instruction for your agent (run it in the project)\nfg-transcripts --version · fg-transcripts update");
   process.exit(cmd === "-h" || cmd === "--help" ? 0 : 1);
 }

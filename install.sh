@@ -23,15 +23,15 @@ FORCE=""; KEEP=""; AGENTS=1; SHELLSTYLE=1; HERDR=1; FAILED=""; AGENT=""
 for a in "$@"; do case "$a" in
   --verify) exec sh "$SRC/verify.sh" ;; --verify-online) exec sh "$SRC/verify.sh" --online ;;
   --force) FORCE=1 ;; --keep-layout) KEEP=1 ;; --no-agents) AGENTS="" ;; --no-shell) SHELLSTYLE="" ;; --no-herdr) HERDR="" ;; --agent=*) AGENT=${a#--agent=} ;;
-  *) echo "Option inconnue : $a" >&2; exit 2 ;; esac; done
+  *) echo "Unknown option: $a" >&2; exit 2 ;; esac; done
 mkdir -p "$BIN"; PATH="$BIN:$HOME/.opencode/bin:$PATH"; export PATH
 fail() { FAILED="${FAILED:+$FAILED, }$1"; }
 trap 'printf "%s" "$N"' EXIT
 
 # Agents connus : nom de commande · libellé · installation (sans sudo, dans ~/.local quand c'est possible).
 agent_label() { case "$1" in
-  opencode) echo "OpenCode — open source, tous fournisseurs (Anthropic, OpenAI, Google, modèles locaux…)" ;;
-  agy) echo "Antigravity (agy) — l'agent de Google, compte Google" ;;
+  opencode) echo "OpenCode — open source, any provider (Anthropic, OpenAI, Google, local models…)" ;;
+  agy) echo "Antigravity (agy) — Google's agent, Google account" ;;
   claude) echo "Claude Code — Anthropic" ;; codex) echo "Codex — OpenAI" ;; gemini) echo "Gemini CLI — Google" ;;
   *) return 1 ;; esac; }
 agent_name() { agent_label "$1" | sed 's/ —.*//'; }
@@ -44,7 +44,7 @@ agent_install() { case "$1" in
   esac; }
 KNOWN="opencode agy claude codex gemini"
 
-banner "$( [ -n "$AGENTS" ] && echo "Une seule question : quel agent utiliser. Le reste se fait seul." || echo "Layout seul, sans agents." )"
+banner "$( [ -n "$AGENTS" ] && echo "One question: which agent do you want? The rest runs on its own." || echo "Layout only, no agents." )"
 log "herdr-fg $(cat "$SRC/VERSION" 2>/dev/null || echo dev) · $(uname -sm) · args: $*"
 
 # Proxy d'entreprise (Zscaler…) : curl prend déjà le trousseau macOS ; Node doit faire pareil.
@@ -60,7 +60,7 @@ done
 
 if [ -n "$AGENTS" ]; then
   # ── 1. L'agent : la seule question ─────────────────────────────────────────────────────────────
-  title "1 · Ton agent"
+  title "1 · Your agent"
   present=""; for a in $KNOWN; do command -v "$a" >/dev/null 2>&1 && present="$present $a"; done
   present=${present# }
   [ -z "$AGENT" ] && [ -s "$CONF/agent" ] && [ -z "$FORCE" ] && AGENT=$(cat "$CONF/agent")
@@ -69,55 +69,55 @@ if [ -n "$AGENTS" ]; then
     menu="$present"; for a in opencode agy; do case " $menu " in *" $a "*) ;; *) menu="${menu:+$menu }$a" ;; esac; done
     def=${menu%% *}
     if [ -t 0 ] || [ -r /dev/tty ]; then
-      [ -n "$present" ] && note "Déjà sur ce poste : $present" || note "Aucun agent sur ce poste : OpenCode est proposé par défaut."
-      i=0; for a in $menu; do i=$((i + 1)); printf '    %s%d%s  %s%s\n' "$B" "$i" "$N" "$(agent_label "$a")" "$( case " $present " in (*" $a "*) echo " ${D}(déjà là)${N}" ;; esac )"; done
-      printf '  Lequel ? [1] '; read -r ans </dev/tty || ans=""
+      [ -n "$present" ] && note "Already on this machine: $present" || note "No agent on this machine: OpenCode is the default."
+      i=0; for a in $menu; do i=$((i + 1)); printf '    %s%d%s  %s%s\n' "$B" "$i" "$N" "$(agent_label "$a")" "$( case " $present " in (*" $a "*) echo " ${D}(installed)${N}" ;; esac )"; done
+      printf '  Which one? [1] '; read -r ans </dev/tty || ans=""
       i=0; for a in $menu; do i=$((i + 1)); [ "$ans" = "$i" ] || [ "$ans" = "$a" ] && AGENT=$a; done
       [ -n "$AGENT" ] || AGENT=$def
-    else AGENT=$def; note "Pas de terminal interactif : $def retenu (choisir avec --agent=…)."; fi
+    else AGENT=$def; note "No interactive terminal: using $def (choose with --agent=…)."; fi
   fi
-  agent_label "$AGENT" >/dev/null || { warn "Agent inconnu : $AGENT (au choix : $KNOWN)"; exit 2; }
+  agent_label "$AGENT" >/dev/null || { warn "Unknown agent: $AGENT (one of: $KNOWN)"; exit 2; }
   mkdir -p "$CONF"; printf '%s\n' "$AGENT" > "$CONF/agent"
-  ok "agent retenu : $(agent_name "$AGENT")"
+  ok "agent: $(agent_name "$AGENT")"
 
   # ── 2. Node.js : pour les agents distribués par npm, lmstfy et la tuile Burn ────────────────────
   title "2 · Node.js"
   node_ok() { command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -ge 22 ]; }
   install_node() {
-    case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) echo "système non pris en charge"; return 1 ;; esac
+    case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) echo "unsupported system"; return 1 ;; esac
     arch=$(uname -m)
     # Terminal lancé sous Rosetta sur un Mac Apple Silicon : uname ment, on veut quand même le binaire arm64.
     [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = 1 ] && arch=arm64
-    case "$arch" in arm64|aarch64) arch=arm64 ;; x86_64) arch=x64 ;; *) echo "architecture $arch non prise en charge"; return 1 ;; esac
+    case "$arch" in arm64|aarch64) arch=arm64 ;; x86_64) arch=x64 ;; *) echo "unsupported architecture: $arch"; return 1 ;; esac
     base="https://nodejs.org/dist/$NODE_VERSION"; file="node-$NODE_VERSION-$os-$arch.tar.gz"
     want=$(curl -fsSL "$base/SHASUMS256.txt" | grep " $file\$" | cut -d' ' -f1)
     t=$(mktemp -d); curl -fsSL "$base/$file" -o "$t/node.tgz"
     got=$( (shasum -a 256 "$t/node.tgz" 2>/dev/null || sha256sum "$t/node.tgz") | cut -d' ' -f1)
-    [ -n "$want" ] && [ "$got" = "$want" ] || { echo "somme de contrôle incorrecte"; rm -rf "${t:?}"; return 1; }
+    [ -n "$want" ] && [ "$got" = "$want" ] || { echo "checksum mismatch"; rm -rf "${t:?}"; return 1; }
     nd="$HOME/.local/share/node"; rm -rf "${nd:?}"; mkdir -p "$nd"
     tar -xzf "$t/node.tgz" -C "$nd" --strip-components 1; rm -rf "${t:?}"
     for b in node npm npx; do ln -sf "$nd/bin/$b" "$BIN/$b"; done
     "$BIN/npm" config set prefix "$HOME/.local"    # les « npm i -g » posent leurs commandes dans ~/.local/bin
   }
-  if node_ok; then skip "Node.js $(node --version) déjà là"
-  else run "Node.js $NODE_VERSION (dans ~/.local, sans sudo)" install_node || { warn "Sans Node, rien ne peut suivre : arrêt."; exit 1; }; hash -r 2>/dev/null || true; fi
+  if node_ok; then skip "Node.js $(node --version) already installed"
+  else run "Node.js $NODE_VERSION (in ~/.local, no sudo)" install_node || { warn "Node.js is needed for the next steps: stopping here."; exit 1; }; hash -r 2>/dev/null || true; fi
 
   # ── 3. Outils : l'agent, ctxq, lmstfy ────────────────────────────────────────────────────────────
-  title "3 · Agent et outils"
+  title "3 · Agent and tools"
   # OpenCode 1 ne publie pas son état (OSC 7501) : absent du panneau Agents de Herdr. Il est remplacé par OpenCode 2
   # (même dossier ~/.opencode/bin, mêmes sessions ; la config MCP v1 n'est pas lue par la v2, elle est reposée plus bas).
   major() { "$1" --version 2>/dev/null | sed -n 's/^[^0-9]*\([0-9][0-9]*\)\..*/\1/p' | head -n 1; }
   if [ "$AGENT" = opencode ] && command -v opencode >/dev/null 2>&1 && [ "$(major opencode)" = 1 ]; then
-    run "OpenCode 2 (remplace OpenCode 1)" agent_install opencode || fail "OpenCode 2"; hash -r 2>/dev/null || true
-  elif command -v "$AGENT" >/dev/null 2>&1; then skip "$AGENT déjà là"
+    run "OpenCode 2 (replaces OpenCode 1)" agent_install opencode || fail "OpenCode 2"; hash -r 2>/dev/null || true
+  elif command -v "$AGENT" >/dev/null 2>&1; then skip "$AGENT already installed"
   else run "$AGENT" agent_install "$AGENT" || fail "$AGENT"; hash -r 2>/dev/null || true; fi
   # Un ctxq déjà là est gardé (même binaire, index intact) ; trop ancien pour les tuiles, il est mis à niveau.
   ctxq_ver() { ctxq --version 2>/dev/null | sed -n 's/^ctxq v*\([0-9][0-9.]*\).*/\1/p' | head -n 1; }
   ctxq_old() { v=$(ctxq_ver); [ -z "$v" ] && return 0; [ "$(printf '%s\n%s\n' "$CTXQ_MIN" "$v" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)" != "$CTXQ_MIN" ]; }
-  if command -v ctxq >/dev/null 2>&1 && ! ctxq_old; then skip "ctxq $(ctxq_ver) déjà là"
+  if command -v ctxq >/dev/null 2>&1 && ! ctxq_old; then skip "ctxq $(ctxq_ver) already installed"
   elif command -v ctxq >/dev/null 2>&1; then
-    run "ctxq mis à niveau ($(ctxq_ver) → la dernière ; ton index est gardé)" sh -c 'curl -fsSL https://ctxq.dev/install.sh | sh' || fail "ctxq"; hash -r 2>/dev/null || true
-  else run "ctxq (index du projet pour l'agent)" sh -c 'curl -fsSL https://ctxq.dev/install.sh | sh' || fail "ctxq"; hash -r 2>/dev/null || true; fi
+    run "ctxq upgrade ($(ctxq_ver) → latest; your index is kept)" sh -c 'curl -fsSL https://ctxq.dev/install.sh | sh' || fail "ctxq"; hash -r 2>/dev/null || true
+  else run "ctxq (project index for the agent)" sh -c 'curl -fsSL https://ctxq.dev/install.sh | sh' || fail "ctxq"; hash -r 2>/dev/null || true; fi
   # lmstfy est livré dans le paquet (vendor/lmstfy) : copié dans ~/.local/share/lmstfy, il pose son CLI ; sa tuile
   # Herdr est posée avec le layout (mods/fg-lmstfy). Après l'agent, pour que celui-ci soit branché en MCP.
   mkdir -p "$DST"
@@ -135,9 +135,9 @@ if [ -n "$AGENTS" ]; then
       agy) agy mcp add "$1" "$c" "$3" ;;
     esac </dev/null >/dev/null 2>&1
   }
-  if command -v lmstfy >/dev/null 2>&1 && [ -z "$FORCE" ]; then skip "lmstfy déjà là"
-  elif [ -f "$SRC/vendor/lmstfy/install.sh" ]; then run "lmstfy (outillage du dépôt)" install_lmstfy || fail "lmstfy"; hash -r 2>/dev/null || true
-  else warn "lmstfy absent du paquet (lancer build.sh) : étape sautée"; fi
+  if command -v lmstfy >/dev/null 2>&1 && [ -z "$FORCE" ]; then skip "lmstfy already installed"
+  elif [ -f "$SRC/vendor/lmstfy/install.sh" ]; then run "lmstfy (the repository's tools)" install_lmstfy || fail "lmstfy"; hash -r 2>/dev/null || true
+  else warn "lmstfy is not in the package (run build.sh): skipped"; fi
   # Relancé à chaque fois (sans effet si déjà fait) : changer d'agent avec --force le branche aussi.
   # « ctxq setup » ne connaît pas OpenCode, et ne branche que les agents déjà installés quand ctxq l'a été : on le fait ici.
   if command -v lmstfy >/dev/null 2>&1 && command -v "$AGENT" >/dev/null 2>&1; then
@@ -147,42 +147,42 @@ if [ -n "$AGENTS" ]; then
 fi
 
 # ── 4. Style du terminal ─────────────────────────────────────────────────────────────────────────
-if [ -n "$SHELLSTYLE" ]; then title "4 · Style du terminal"; sh "$SRC/shell.sh" || fail "style du terminal"; fi
+if [ -n "$SHELLSTYLE" ]; then title "4 · Terminal style"; sh "$SRC/shell.sh" || fail "terminal style"; fi
 
 # ── 5. Layout ────────────────────────────────────────────────────────────────────────────────────
-title "5 · Layout SDLC Forge"
+title "5 · SDLC Forge layout"
 mkdir -p "$DST"; n=0; kept=0
 # newer <a> <b> : version a strictement plus récente que b (champs numériques).
 newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | tr '-' '.' | sort -t. -k1,1n -k2,2n -k3,3n -k4,4n | tail -n 1)" = "$(echo "$1" | tr '-' '.')" ]; }
 put() { # put <chemin relatif>
-  if [ -e "$DST/$1" ] && [ -z "$FORCE" ]; then kept=$((kept + 1)); log "déjà là, laissé : $1"; return; fi
+  if [ -e "$DST/$1" ] && [ -z "$FORCE" ]; then kept=$((kept + 1)); log "already there, kept: $1"; return; fi
   # Mise à jour : une tuile plus récente que celle du paquet est gardée (--force seul la remplace).
-  if [ -n "$KEEP" ] && [ -f "$DST/$1/VERSION" ] && [ -f "$SRC/$1/VERSION" ] && newer "$(cat "$DST/$1/VERSION")" "$(cat "$SRC/$1/VERSION")"; then kept=$((kept + 1)); log "plus récent, laissé : $1"; return; fi
-  mkdir -p "$(dirname "$DST/$1")"; rm -rf "${DST:?}/${1:?}"; cp -R "$SRC/$1" "$DST/$1"; n=$((n + 1)); log "installé : $1"
+  if [ -n "$KEEP" ] && [ -f "$DST/$1/VERSION" ] && [ -f "$SRC/$1/VERSION" ] && newer "$(cat "$DST/$1/VERSION")" "$(cat "$SRC/$1/VERSION")"; then kept=$((kept + 1)); log "newer, kept: $1"; return; fi
+  mkdir -p "$(dirname "$DST/$1")"; rm -rf "${DST:?}/${1:?}"; cp -R "$SRC/$1" "$DST/$1"; n=$((n + 1)); log "installed: $1"
 }
 for f in themes/fg-dark.json themes/fg-light.json mods/fg-brand mods/fg-autodiscovery mods/fg-agents mods/fg-ctxq mods/fg-burn mods/fg-transcripts mods/fg-lmstfy mods/fg-dock layouts/fg.json; do [ -e "$SRC/$f" ] && put "$f"; done
 # Version du layout posé dans ce dossier de Herdr (le paquet, lui, est partagé entre plusieurs dossiers).
 if [ -n "$FORCE" ] || [ "$kept" -eq 0 ]; then cp "$SRC/VERSION" "$DST/fg-layout-version" 2>/dev/null || true; fi
 # Herdr jamais lancé : on lui indique le layout à afficher et que l'accueil (machines distantes…) est déjà vu.
 [ -e "$DST/shared.json" ] || printf '%s\n' '{"layout":"fg","workspace.panels":["files","changes"],"frame.welcomed":"finished"}' > "$DST/shared.json"
-ok "thèmes clair et sombre, tuiles, layout ($n posés$( [ "$kept" -gt 0 ] && echo ", $kept déjà là : --force pour remplacer"))"
+ok "light and dark themes, tiles, layout ($n installed$( [ "$kept" -gt 0 ] && echo ", $kept already there: --force replaces them"))"
 printf '#!/bin/sh\nexec sh "%s/verify.sh" "$@"\n' "$SRC" > "$BIN/herdr-fg-verify"; chmod +x "$BIN/herdr-fg-verify"
 # Vérification silencieuse : rien à l'écran si tout est conforme.
 if sh "$SRC/verify.sh" >>"$LOG" 2>&1; then :
-else warn "fichiers différents du paquet (détail : herdr-fg-verify ; --force pour les remplacer)"; fi
-[ -d "$DST/mods/fg-lmstfy" ] || note "Tuile lmstfy absente du paquet (lancer build.sh) : la colonne de droite affichera un bloc vide."
+else warn "some files differ from the package (details: herdr-fg-verify; --force replaces them)"; fi
+[ -d "$DST/mods/fg-lmstfy" ] || note "The lmstfy tile is not in the package (run build.sh): the right column will show an empty block."
 # L'agent dans le menu « + » de Herdr, par chemin absolu : une app ouverte depuis le Dock n'a pas ~/.local/bin.
 if [ -n "$AGENTS" ] && command -v node >/dev/null 2>&1 && command -v "$AGENT" >/dev/null 2>&1; then
   if node - "$DST/programs.json" "$AGENT" "$(command -v "$AGENT")" "$(agent_name "$AGENT")" >>"$LOG" 2>&1 <<'NODE'
 const fs = require("fs");
 const [p, id, bin, name] = process.argv.slice(2);
 let j = {};
-try { j = JSON.parse(fs.readFileSync(p, "utf8")); } catch { if (fs.existsSync(p)) { console.log("programs.json illisible : laissé tel quel."); process.exit(1); } }
+try { j = JSON.parse(fs.readFileSync(p, "utf8")); } catch { if (fs.existsSync(p)) { console.log("programs.json is not valid JSON: left as is."); process.exit(1); } }
 j.programs ||= {};
 j.programs[id] = { ...(j.programs[id] ?? {}), name, run: [bin] };
 fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
 NODE
-  then ok "$AGENT déclaré à Herdr"; else fail "programs.json"; fi
+  then ok "$AGENT added to Herdr's + menu"; else fail "programs.json"; fi
 fi
 
 # ── 6. Herdr : installé s'il manque (installeur officiel, sans sudo), puis ouvert sur le layout ───
@@ -190,12 +190,12 @@ title "6 · Herdr"
 find_app() { APP=""; for a in "$HOME/Applications/Herdr.app" "/Applications/Herdr.app"; do [ -d "$a" ] && { APP=$a; return 0; }; done; return 1; }
 find_app || true
 if [ -z "$HERDR" ]; then
-  skip "Herdr laissé de côté (--no-herdr) : https://herdr.dev"
+  skip "Herdr skipped (--no-herdr): https://herdr.dev"
 elif [ -n "$APP" ] || command -v herdr-app >/dev/null 2>&1; then
-  skip "Herdr déjà là"
+  skip "Herdr already installed"
 else
   # ~/Applications/Herdr.app (macOS) ou ~/.local/share/herdr-app (Linux), herdr-app et herdr-core dans ~/.local/bin.
-  run "Herdr (installeur officiel de herdr.dev, sans sudo)" sh -c 'curl -fsSL https://releases.herdr.dev/app/install.sh | sh' || fail "Herdr"
+  run "Herdr (official installer from herdr.dev, no sudo)" sh -c 'curl -fsSL https://releases.herdr.dev/app/install.sh | sh' || fail "Herdr"
   hash -r 2>/dev/null || true; find_app || true
 fi
 # Ouvert seulement s'il y a un écran : pas en SSH sans session graphique, pas en CI.
@@ -210,31 +210,31 @@ if [ -n "$HERDR" ] && command -v herdr-app >/dev/null 2>&1; then
     t=0; until herdr-app status >/dev/null 2>&1 || [ $t -ge 30 ]; do sleep 1; t=$((t + 1)); done
   fi
   if herdr-app status >/dev/null 2>&1; then
-    for m in fg-brand fg-autodiscovery fg-agents fg-ctxq fg-burn fg-transcripts fg-lmstfy fg-dock; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "à vérifier : mods/$m"; done
+    for m in fg-brand fg-autodiscovery fg-agents fg-ctxq fg-burn fg-transcripts fg-lmstfy fg-dock; do herdr-app check "$DST/mods/$m" >>"$LOG" 2>&1 || warn "check this tile: mods/$m"; done
     herdr-app do overlay.close --id frame-welcome >/dev/null 2>&1 || true
-    if [ -n "$KEEP" ]; then ok "tuiles à jour dans Herdr (layout affiché inchangé)"
+    if [ -n "$KEEP" ]; then ok "tiles updated in Herdr (the layout on screen is unchanged)"
     else
       herdr-app do layout.switch '{"name":"fg"}' >/dev/null 2>&1 || true
-      ok "Herdr ouvert sur le layout « SDLC Forge » (ctrl-shift-L pour en changer)"
+      ok "Herdr is open on the SDLC Forge layout (ctrl-shift-L to switch)"
     fi
     # Premier lancement (aucun space) : l'agent choisi s'ouvre, dans le dossier d'où l'installation a été lancée.
     a=$( [ -n "$AGENTS" ] && command -v "$AGENT" 2>/dev/null || true )
     if [ -n "$a" ] && herdr-app ls 2>/dev/null | tr -d ' \n' | grep -q '"spaces":\[\]'; then
-      dir=$START; case "$dir" in "$HOME"|/|"") dir=$HOME; name=Accueil ;; *) name=$(basename "$dir") ;; esac
+      dir=$START; case "$dir" in "$HOME"|/|"") dir=$HOME; name=Home ;; *) name=$(basename "$dir") ;; esac
       j=$(node -e 'console.log(JSON.stringify({name:process.argv[1],folder:process.argv[2],argv:[process.argv[3]],focus:true}))' "$name" "$dir" "$a")
-      if herdr-app do space.new "$j" >/dev/null 2>&1; then ok "$AGENT ouvert dans le space « $name » ($dir)"; fi
+      if herdr-app do space.new "$j" >/dev/null 2>&1; then ok "$AGENT is open in the space “$name” ($dir)"; fi
     fi
   elif [ -z "$GUI" ]; then
-    note "Pas de session graphique : ouvre Herdr depuis tes apps (ou herdr-app), il démarre sur ce layout."
+    note "No graphical session: open Herdr from your apps (or herdr-app), it starts on this layout."
   else
-    warn "Herdr ne répond pas : ouvre-le depuis tes apps (ou herdr-app), il démarre sur ce layout."
+    warn "Herdr does not answer: open it from your apps (or herdr-app), it starts on this layout."
   fi
 fi
 
 printf '\n'
 if [ -n "$FAILED" ]; then
-  warn "Terminé, sauf : $FAILED. Relance la même commande une fois corrigé (journal : $LOG)."
+  warn "Done, except: $FAILED. Run the same command again once fixed (log: $LOG)."
   exit 1
 fi
-printf '  %s▍%s %sPrêt.%s %s\n' "$R" "$N" "$B" "$N" "$( [ -n "$AGENTS" ] && echo "Dans Herdr, $AGENT est ouvert (sinon : tuile AGENTS à droite, ou menu « + ») : à sa première ouverture, il te demande de te connecter." || echo "Ouvre Herdr." )"
-if [ -n "$AGENTS" ]; then printf '  %sNouveaux terminaux : %s, ctxq et lmstfy sont dans le PATH. Changer d'"'"'agent : ./install.sh --force%s\n\n' "$D" "$AGENT" "$N"; fi
+printf '  %s▍%s %sReady.%s %s\n' "$R" "$N" "$B" "$N" "$( [ -n "$AGENTS" ] && echo "In Herdr, $AGENT is open (or open it from the AGENTS tile or the + menu). It asks you to sign in the first time." || echo "Open Herdr." )"
+if [ -n "$AGENTS" ]; then printf '  %sNew terminals have %s, ctxq and lmstfy in their PATH. To change agent, run the install again with --force.%s\n\n' "$D" "$AGENT" "$N"; fi

@@ -1,4 +1,4 @@
-# fg-agents — Agents
+# fg-agents: your coding agents, one click away
 
 **The coding agents installed on this machine, one click away.** A tile of the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
 

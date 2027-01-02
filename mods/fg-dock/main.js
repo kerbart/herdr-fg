@@ -23,7 +23,7 @@ export default class FgDock extends View {
       .border(1).border_color(shown ? t.accent : t.border)
       .text_size(9.5).font_family(MONO).text_color(shown ? t.foreground : t.dim)
       .hover((s) => s.bg(t.surface))
-      .tooltip(`${shown ? "Masquer" : "Afficher"} ${b.tip ?? b.label}`)
+      .tooltip(`${shown ? "Hide" : "Show"} ${b.tip ?? b.label}`)
       .on_click((_e, cx) => { run("layout.toggle", { id: b.id }); cx.notify(); })
       .child(div().size(5).rounded(3).flex_none().bg(shown ? t.accent : t.border))
       .child(b.label);

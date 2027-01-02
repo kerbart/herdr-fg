@@ -3,33 +3,38 @@
   <img src="mods/fg-brand/logo-light.png" width="250" alt="SDLC Forge">
 </picture></p>
 
-# herdr-fg — the Herdr layout for SDLC Forge
+# herdr-fg: a Herdr workspace for your coding agent
 
-**One command, one question: which agent do you want?** herdr-fg sets up [Herdr](https://herdr.dev) as a workspace
-for the coding agent of your choice — OpenCode, Antigravity (agy), Claude Code, Codex or Gemini CLI — with tiles
-that give it the context it lacks. No company login, no imposed agent, nothing that needs `sudo`.
-
-**Website: [sdlc-forge.com](https://sdlc-forge.com)** · [the layout and its tiles](https://sdlc-forge.com/herdr/modules/) · tools: [ctxq](https://sdlc-forge.com/ctxq/) · [lmstfy](https://sdlc-forge.com/lmstfy/) · [Autodiscovery](https://sdlc-forge.com/autodiscovery/) · [Burn](https://sdlc-forge.com/burn/) · [Transcripts](https://sdlc-forge.com/transcripts/)
+**One command turns [Herdr](https://herdr.dev) into a workspace for Claude Code, Codex, OpenCode, Antigravity (agy) or
+Gemini CLI**, with tiles that give the agent your project's context: its docs and code, its tools, its meetings.
 
 ```sh
 curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh
 ```
 
-- **Left**, under the spaces: **Projects detected** suggests the folders on your machine that look like a project
-  and have no space yet. One click opens the space.
-- **Right**:
-  - **Agents** — the coding agents installed on this machine, one chip each; yours comes first. One click opens it
-    in a new tab.
-  - **lmstfy** — the tools the active repository uses (tickets, CI, docs…) and what is left to wire for the agent.
-  - **Transcripts** — downloaded Teams `.vtt` files wait here; file them into a project, then let your agent write
-    the minutes or the action list.
-  - **Burn** — estimated energy, CO₂e and water of your agents over 24 h or 7 days, at a glance, with one concrete
-    equivalent at a time (phone charges, car kilometres, LED hours) and each agent's share.
-  - **ctxq** — the [ctxq](https://sdlc-forge.com/ctxq/) index of the active project, kept in sync.
-  - Under the header, **one chip per tile** shows or hides it; the choice survives a restart. Transcripts is hidden
-    by default.
+It asks one question: which agent do you want? macOS and Linux, no `sudo`, MIT.
 
-Every tile also works **without Herdr**, next to any agent: see [the tiles](#the-tiles).
+[Website](https://sdlc-forge.com) · [All tiles](https://sdlc-forge.com/herdr/modules/) · [Install options](#install) · [What leaves your machine](#what-leaves-your-machine)
+
+## What you get
+
+| Tile | What it does | Without Herdr |
+|---|---|---|
+| [**ctxq**](mods/fg-ctxq/README.md) | Indexes the project (docs, Office files, PDFs, transcripts, code). The agent gets the passage, with its file and line. | [`ctxq`](https://sdlc-forge.com/ctxq/) |
+| [**lmstfy**](docs/fg-lmstfy.README.md) | Finds the tools the repository uses and connects the agent to them: Jira, GitLab, Confluence, [Microsoft Teams](#microsoft-teams), Sentry… | [`lmstfy`](https://sdlc-forge.com/lmstfy/) |
+| [**Transcripts**](mods/fg-transcripts/README.md) | Files downloaded Teams transcripts (`.vtt`) into the right project; the agent writes the minutes or the actions. | [`fg-transcripts`](https://sdlc-forge.com/transcripts/) |
+| [**Projects detected**](mods/fg-autodiscovery/README.md) | Finds the projects on your machine. One click opens one as a Herdr space. | [`fg-discover`](https://sdlc-forge.com/autodiscovery/) |
+| [**Burn**](mods/fg-burn/README.md) | Estimates the energy, water and CO₂e of your agents, from local logs. | [`fg-burn`](https://sdlc-forge.com/burn/) |
+| [**Agents**](mods/fg-agents/README.md) | The agents installed on this machine, one click away. | Herdr only |
+| [**Tiles bar**](mods/fg-dock/README.md), [**header**](mods/fg-brand/README.md) | Shows or hides each tile (Transcripts is hidden at first); the SDLC Forge logo. | Herdr only |
+
+## Microsoft Teams
+
+`lmstfy apply --tool teams` lets your agent read the Teams chats and channels you allow, and your meeting transcripts.
+It goes through [Rusty Teams](https://github.com/danieldaeschle/rusty-teams), an open-source Teams client with a local
+MCP server: lmstfy installs it after you say yes, you sign in and choose what agents may read. The author of herdr-fg
+contributes to that MCP server. Rusty Teams is not made by Microsoft; check that your company allows it.
+[How it works](https://github.com/kerbart/lmstfy#microsoft-teams-chats-channels-and-meeting-transcripts)
 
 ## Install
 
@@ -42,7 +47,7 @@ curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh -s -- --no-shell     # l
 curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh -s -- --no-herdr     # don't install or open the Herdr app
 ```
 
-The agents already on the machine are offered first (the first one is the default); otherwise **OpenCode** (open
+The agents already on your machine are offered first (the first one is the default); otherwise **OpenCode** (open
 source, any provider), then **agy**. The choice is kept in `~/.config/herdr-fg/agent`. Then, without further questions:
 
 1. **Node.js** if missing (≥ 22, pinned, checksum-verified, in `~/.local`).
@@ -53,53 +58,51 @@ source, any provider), then **agy**. The choice is kept in `~/.config/herdr-fg/a
 5. **Herdr** if missing ([its official installer](https://herdr.dev/download/): `~/Applications`, no `sudo`), then it
    opens on the layout, when there is a screen to open it on (not over SSH without a desktop session, not in CI).
    On a first launch, your agent opens in a space, in the folder you ran the install from (your home folder: a space
-   named “Accueil”).
+   named “Home”).
 
-You sign in to the agent the first time you open it, with its provider. Nothing is replaced without `--force`.
+You sign in to the agent the first time you open it, with its provider.
 Log: `~/Library/Logs/herdr-fg/install.log` (macOS), `~/.local/state/herdr-fg/install.log` (Linux).
+
+**What it changes on your machine.** Tiles, themes and layouts already there are kept unless you add `--force`. These
+change even without it:
+
+- two lines added to your shell files (`~/.zprofile`, `~/.zshrc`, and `~/.bash_profile` if you use bash), for the PATH;
+- `~/.zshrc`, if your terminal is not customised yet (a copy is kept; `--no-shell` skips this);
+- OpenCode 1 replaced by OpenCode 2, if OpenCode is the agent you choose;
+- a Node.js older than 22 in `~/.local/share/node` replaced by a current one;
+- your agent added to Herdr's `programs.json`, and ctxq and lmstfy to the agent's MCP servers.
 
 ## Verify (SHA-256)
 
-Every release publishes `SHA256SUMS` — the checksum of the package, of each tile and of lmstfy — both on
-[sdlc-forge.com/herdr/SHA256SUMS](https://sdlc-forge.com/herdr/SHA256SUMS) and on the
-[GitHub release](https://github.com/kerbart/herdr-fg/releases). Two independent sources to compare.
+Every release publishes `SHA256SUMS`, the checksums of the package, of each tile and of lmstfy. The same list is on
+[sdlc-forge.com](https://sdlc-forge.com/herdr/SHA256SUMS) and on the
+[GitHub release](https://github.com/kerbart/herdr-fg/releases), so you can compare them.
 
 - **Download**: the installer checks the package against `SHA256SUMS` before unpacking, and stops on mismatch. To trust
   GitHub rather than the site, pin the checksum from the release:
-  `HERDR_FG_SHA256=<sha256 of herdr-fg.tar.gz> curl -fsSL https://sdlc-forge.com/herdr/install.sh | sh`
+  `curl -fsSL https://sdlc-forge.com/herdr/install.sh | HERDR_FG_SHA256=<sha256 of herdr-fg.tar.gz> sh`
 - **The installer itself**: `curl -fsSLO https://sdlc-forge.com/herdr/install.sh && sha256sum install.sh`
   (macOS: `shasum -a 256`), then compare with `SHA256SUMS` before running it.
 - **What is installed**: the package ships `MANIFEST.sha256` (one line per file), and each tile its own.
-  `herdr-fg-verify` recomputes everything — package, tiles, themes, layout, lmstfy — and exits 1 on any difference.
-  `herdr-fg-verify --online` also checks that the local manifest is the one published for this version.
+  `herdr-fg-verify` recomputes everything (package, tiles, themes, layout, lmstfy), exits 1 on any difference and
+  names the tiles that are not installed. `herdr-fg-verify --online` also compares the local manifest with the
+  published one, and exits 1 when it cannot.
   The installer runs it at the end.
 
-## The tiles
+## What leaves your machine
 
-Each tile has its own page: what it does, what leaves the machine, and exact steps to install it **in Herdr** (with
-this layout, or alone in a layout of yours) or **without Herdr**, next to Claude Code, OpenCode, Codex, agy or Gemini.
+Your files stay on your machine. Three things go out:
 
-| Tile | Without Herdr | Page |
-|---|---|---|
-| Agents | — | [mods/fg-agents](mods/fg-agents/README.md) |
-| Projects detected | `discover.sh` | [mods/fg-autodiscovery](mods/fg-autodiscovery/README.md) · [web](https://sdlc-forge.com/herdr/modules/fg-autodiscovery/) |
-| Burn | `burn.mjs` | [mods/fg-burn](mods/fg-burn/README.md) · [web](https://sdlc-forge.com/herdr/modules/fg-burn/) |
-| Transcripts | `transcripts.mjs` | [mods/fg-transcripts](mods/fg-transcripts/README.md) · [web](https://sdlc-forge.com/herdr/modules/fg-transcripts/) |
-| ctxq | [ctxq](https://github.com/kerbart/ctxq) | [mods/fg-ctxq](mods/fg-ctxq/README.md) · [web](https://sdlc-forge.com/herdr/modules/fg-ctxq/) |
-| lmstfy | [lmstfy](https://github.com/kerbart/lmstfy) | [docs/fg-lmstfy.README.md](docs/fg-lmstfy.README.md) · [web](https://sdlc-forge.com/herdr/modules/fg-lmstfy/) |
-| SDLC Forge header | — | [mods/fg-brand](mods/fg-brand/README.md) · [web](https://sdlc-forge.com/herdr/modules/fg-brand/) |
+- **What your agent reads or is asked goes to its model provider**, as in any session: the passages ctxq finds, the
+  transcript you ask minutes for, the detection `lmstfy recipe` refines.
+- **Projects detected** sends your agent a list of up to 150 folders: path relative to your home folder, kind (git or
+  notes), days since the last change. Never file content. It runs the first time the tile shows, with the agent you
+  chose, or the first one installed if you chose none. To send nothing, remove the `fg-autodiscovery` block from the
+  layout and use `fg-discover --raw`.
+- **Once a day, each tool reads its latest version number** from sdlc-forge.com. `SDLC_FORGE_QUIET=1` turns it off.
 
-What runs on your machine, in short:
-
-- `fg-autodiscovery` scans your home folder (4 levels; Documents, Desktop, Downloads and hidden folders skipped) for git
-  repositories and folders with `transcripts/` or `notes/`, then asks the chosen agent — no tools — to group them into
-  projects. Only folder paths leave the machine.
-- `fg-burn` runs `probe.mjs` (read-only) every 10 minutes over the local logs of Claude Code, Codex, OpenCode,
-  Copilot, Grok and agy. Nothing leaves the machine.
-- `fg-transcripts` reads `.vtt` files from `~/Downloads` and moves the one you pick. Nothing leaves the machine until you
-  ask your agent for minutes.
-- `fg-ctxq` runs `ctxq status`, and `ctxq sync` when the folder changes (at most once a minute).
-- `fg-lmstfy` is the tile from [lmstfy](https://github.com/kerbart/lmstfy), added to the package at build time.
+ctxq searches by keywords or with local embeddings by default; if you point it at a remote embedding server, the text to
+index goes there.
 
 ## Build and publish
 
@@ -115,13 +118,12 @@ runs 26 checks: install, checksums, every tile with and without Herdr, minutes w
 
 ## Part of SDLC Forge
 
-Small, local-first tools that give a coding agent the context it is missing. Each one works on its own; together they
-make the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
+Small, local-first tools that give a coding agent the context it is missing. Use one alone, or all of them with the [Herdr SDLC Forge layout](https://github.com/kerbart/herdr-fg).
 
 | | Tool | What it does |
 |---|---|---|
-| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://sdlc-forge.com/ctxq/) · [GitHub](https://github.com/kerbart/ctxq) | Indexes docs, live inventories and code; agents ask over MCP and get short, sourced passages |
-| <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://sdlc-forge.com/lmstfy/) · [GitHub](https://github.com/kerbart/lmstfy) | Detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires them to the agent |
+| <img src="https://sdlc-forge.com/assets/ctxq-192.png" width="28" alt=""> | [**ctxq**](https://sdlc-forge.com/ctxq/) · [GitHub](https://github.com/kerbart/ctxq) | Indexes docs, Office files, PDFs and code; the agent gets the passage, with its file and line |
+| <img src="https://sdlc-forge.com/assets/lmstfy-192.png" width="28" alt=""> | [**lmstfy**](https://sdlc-forge.com/lmstfy/) · [GitHub](https://github.com/kerbart/lmstfy) | Connects your agent to the tools a repository uses: Jira, GitLab, Confluence, Microsoft Teams, Sentry… |
 | <img src="https://sdlc-forge.com/assets/burn-192.png" width="28" alt=""> | [**Burn**](https://sdlc-forge.com/burn/) · [source](https://github.com/kerbart/herdr-fg/tree/main/mods/fg-burn) | Estimated energy, water and CO₂e of your agents, read from local logs |
 | <img src="https://sdlc-forge.com/assets/favicon.png" width="28" alt=""> | [**herdr-fg**](https://sdlc-forge.com/herdr/modules/) · [GitHub](https://github.com/kerbart/herdr-fg) | The [Herdr](https://herdr.dev) layout that brings them together, with the agent you choose |
 

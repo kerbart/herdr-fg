@@ -19,23 +19,23 @@ LAYOUT = f"curl -fsSL {B}/install.sh | sh"
 # One accent per tile. h1: the promise; cmd: the first command; src: where the code lives.
 MODS = {
  "fg-autodiscovery": dict(name="Projects detected", accent="#2EC4B6", readme="mods/fg-autodiscovery/README.md", src=GH + "mods/fg-autodiscovery",
-   h1="Your projects, found on their own.", cmd=LAYOUT, alone="discover.sh",
-   chips=["Only folder paths leave the machine", "Any agent, or none", "Works without Herdr"],
+   h1="Projects detected: a Herdr tile that finds your projects.", cmd=LAYOUT, alone="discover.sh",
+   chips=["Never sends file content", "Any agent, or none", "Works without Herdr"],
    mock="""<div class="t-h">PROJECTS DETECTED <span>via opencode · 3</span></div>
 <div class="t-row"><b>acme-refonte</b><small>3 repos · transcripts/</small><em>open</em><s>×</s></div>
 <div class="t-row"><b>banque-onboarding</b><small>git · 2 days ago</small><em>open</em><s>×</s></div>
 <div class="t-row"><b>retail-pim</b><small>notes/ · this week</small><em>open</em><s>×</s></div>
 <div class="t-f">↻ scanned 4 levels · 41 folders · 12 s</div>"""),
  "fg-burn": dict(name="Burn", accent="#FFA62B", readme="mods/fg-burn/README.md", src=GH + "mods/fg-burn",
-   h1="See what your agents burn.", cmd=LAYOUT, alone="burn.mjs",
-   chips=["Nothing leaves the machine", "Energy · water · CO₂e", "Claude Code · Codex · OpenCode"],
+   h1="Burn: a Herdr tile for the footprint of your agents.", cmd=LAYOUT, alone="burn.mjs",
+   chips=["Your logs stay local", "Energy · water · CO₂e", "Claude Code · Codex · OpenCode"],
    mock="""<div class="t-h">🔥 BURN <span>7 d · estimate</span></div>
 <div class="t-kpis"><div><small>⚡ energy</small><b>4.2 kWh</b></div><div><small>🌍 CO₂e</small><b>1.5 kg</b></div><div><small>💧 water</small><b>7.6 L</b></div></div>
 <div class="t-row">📱 <span>like 280 phone charges</span><small class="t-dots"><b></b><i></i><i></i></small></div>
 <div class="t-split"><i style="--w:74%;background:var(--a)"></i><i style="--w:19%;background:#7FB4FF"></i><i style="--w:7%;background:#7BD88F"></i></div>
 <div class="t-leg"><span style="--c:var(--a)">Claude Code 3.1</span><span style="--c:#7FB4FF">Codex 0.8</span><span style="--c:#7BD88F">OpenCode 0.3 kWh</span></div>"""),
  "fg-transcripts": dict(name="Transcripts", accent="#A48BFF", readme="mods/fg-transcripts/README.md", src=GH + "mods/fg-transcripts",
-   h1="From the meeting to the minutes.", cmd=LAYOUT, alone="transcripts.mjs",
+   h1="Transcripts: a Herdr tile that turns meetings into minutes.", cmd=LAYOUT, alone="transcripts.mjs",
    chips=["Filing stays on the machine", "Teams .vtt → markdown", "Minutes by your agent"],
    mock="""<div class="t-h">TRANSCRIPTS <span>2 waiting</span></div>
 <div class="t-file"><b>Weekly sync.vtt</b><small>08/12 10:02 · 45 min</small></div>
@@ -43,7 +43,7 @@ MODS = {
 <div class="t-btns"><em>File</em><em>Minutes</em><em>Actions</em></div>
 <div class="t-f">✓ filed in acme-refonte/transcripts/2026-12-08-weekly-sync.md</div>"""),
  "fg-ctxq": dict(name="ctxq", accent="#3DDC6E", readme="mods/fg-ctxq/README.md", src="https://github.com/kerbart/ctxq",
-   h1="Ask the index, get the line.", cmd="curl -fsSL https://sdlc-forge.com/ctxq/install.sh | sh", alone="ctxq",
+   h1="ctxq in Herdr: your project's index, always fresh.", cmd="curl -fsSL https://sdlc-forge.com/ctxq/install.sh | sh", alone="ctxq",
    chips=["Local first", "MCP for every agent", "One binary · Linux and macOS"],
    mock="""<div class="t-h">CTXQ <span>v3.1.3</span></div>
 <div class="t-big">acme-refonte <small>project</small></div>
@@ -51,17 +51,18 @@ MODS = {
 <div class="t-q">› where is hosting decided?</div>
 <div class="t-res"><b>[1] 0.82</b> Steering committee, 15/12<small>→ transcripts/2026-12-04-cadrage.md:41-48</small></div>"""),
  "fg-lmstfy": dict(name="lmstfy", accent="#5B8CFF", readme="docs/fg-lmstfy.README.md", src="https://github.com/kerbart/lmstfy",
-   h1="Day one on a project, without the setup day.", cmd="curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh", alone="lmstfy",
+   h1="lmstfy in Herdr: see what your agent is connected to.", cmd="curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh", alone="lmstfy",
    chips=["Read-only detection", "59 tools · 9 families", "Asks before touching anything"],
    mock="""<div class="t-h">LMSTFY <span>acme-refonte</span></div>
 <div class="t-tool"><i class="ok"></i>GitHub<small>MCP</small></div>
 <div class="t-tool"><i class="ok"></i>Jira<small>ACME-142…</small></div>
 <div class="t-tool"><i class="ok"></i>Confluence<small>MCP</small></div>
+<div class="t-tool"><i class="ok"></i>Microsoft Teams<small>MCP</small></div>
 <div class="t-tool"><i class="todo"></i>Sentry<small>to plug in</small></div>
-<div class="t-btns"><em>Prepare</em><em>Plug in</em></div>"""),
+<div class="t-btns"><em>Prepare</em><em>Wire</em></div>"""),
  "fg-brand": dict(name="SDLC Forge header", accent="#F25C1F", readme="mods/fg-brand/README.md", src=GH + "mods/fg-brand",
-   h1="Your layout, your colours.", cmd=LAYOUT, alone=None,
-   chips=["Light and dark", "Orange #F25C1F", "No command, no network"],
+   h1="The SDLC Forge header tile for Herdr.", cmd=LAYOUT, alone=None,
+   chips=["Light and dark", "Orange #F25C1F", "Herdr only"],
    mock="""<div class="t-logo"><img src="/herdr/modules/fg-brand/logo-dark.png" alt="SDLC Forge" width="200"></div>
 <div class="t-sw"><i style="background:#F25C1F"></i><i style="background:#1C1C1E"></i><i style="background:#F6F6F6"></i></div>
 <div class="t-f">fg-dark · fg-light</div>"""),
@@ -77,12 +78,13 @@ TOOLS = {
  "herdr": dict(name="Herdr layout", long="herdr-fg, the Herdr layout for SDLC Forge", accent="#F25C1F", icon="/assets/favicon.png",
    page="/herdr/modules/", mod=None, repo=FG, src=FG, lang="Shell, JavaScript", cmd=None,
    short="The Herdr layout that brings them together, with the agent you choose.",
-   desc="One command sets up Herdr as a workspace for your coding agent (Claude Code, Codex, OpenCode, Gemini CLI) with ctxq, lmstfy and the SDLC Forge tiles. MIT."),
+   desc="One command sets up Herdr as a workspace for your coding agent (Claude Code, Codex, OpenCode, Gemini CLI) with ctxq, lmstfy and the SDLC Forge tiles. macOS and Linux, MIT."),
  "ctxq": dict(name="ctxq", long="ctxq, a local knowledge index for AI agents", accent="#e8b84a", theme="ctxq-demo", icon="/assets/ctxq-192.png",
    page="/ctxq/", mod="fg-ctxq", repo="https://github.com/kerbart/ctxq", src="https://github.com/kerbart/ctxq", lang="Rust", cmd="ctxq",
    short="Docs, inventories and code, indexed for agents. Sourced passages over MCP.",
-   h1="Ask the index, get the line.",
-   lead="ctxq indexes your docs, Office files, PDFs, meeting transcripts, live inventories and code, then hands your coding agent small sourced passages over MCP instead of whole files. One Rust binary, local first.",
+   h1="Local docs and code search for AI agents.",
+   title="ctxq: local docs and code search for AI agents (MCP, Rust)",
+   lead="ctxq indexes your docs, Office files, PDFs, meeting transcripts and code on your machine. Your coding agent asks over MCP and gets the passage, with its file and its line, instead of reading whole files.",
    desc="ctxq indexes docs, Office files, PDFs and code for your coding agent and answers with short sourced passages over MCP. One Rust binary, macOS and Linux.",
    points=[("Sourced answers", "Each passage comes with its file and line range: the agent cites instead of guessing."),
            ("Docs, inventories, code", "Markdown, Word, PowerPoint, Excel, PDF, .vtt transcripts, Docker / systemd / ports inventories, and a code graph."),
@@ -114,54 +116,60 @@ TOOLS = {
 
  "lmstfy": dict(name="lmstfy", long="lmstfy, let me setup that for you", accent="#5B8CFF", icon="/assets/lmstfy-192.png",
    page="/lmstfy/", mod="fg-lmstfy", repo="https://github.com/kerbart/lmstfy", src="https://github.com/kerbart/lmstfy", lang="JavaScript (Node.js)", cmd="lmstfy",
-   short="Detects a repo's tools and wires them to your agent.",
-   h1="Day one on a project, without the setup day.",
-   lead="lmstfy reads a repository (remotes, CI, docs, ticket keys, dependencies), finds the tools the team uses (Jira, GitLab, Confluence, Sentry, Figma…) and wires your coding agent to them over MCP, asking before every step.",
-   desc="lmstfy detects the tools a repository uses (tickets, CI, docs, errors, designs) and wires Claude Code, Codex or Gemini CLI to them over MCP. MIT.",
+   short="Connects your agent to the repository's tools: Jira, GitLab, Confluence, Teams…",
+   h1="Connect your coding agent to your team's tools.",
+   title="lmstfy: connect Claude Code or Codex to Jira, GitLab, Teams… (MCP)",
+   lead="lmstfy reads a repository, finds the tools the team uses (Jira, GitLab, Confluence, Microsoft Teams, Sentry, Figma…) and connects your coding agent to them over MCP. It asks before every step.",
+   desc="lmstfy finds the tools a repository uses and connects Claude Code, Codex or Gemini CLI to Jira, GitLab, Confluence, Microsoft Teams or Sentry over MCP.",
    points=[("Read-only detection", "<code>lmstfy detect</code> reads the repo and the machine in about a second. No token is read."),
            ("A recipe by your agent", "<code>lmstfy recipe</code> lets your CLI agent settle ambiguities and write <code>.lmstfy/recipe.json</code>."),
            ("Asks before acting", "<code>lmstfy apply</code> runs the recipe step by step: Y run · n skip · q stop."),
-           ("59 tools · 9 families", "Tickets, code hosting, CI, docs, errors, designs, data… with the matching MCP servers.")],
-   usage="cd ~/projects/acme\nlmstfy detect     # what the repo uses, what is wired\nlmstfy recipe     # your agent writes the plan\nlmstfy apply      # step by step, asks first"),
+           ("59 tools · 9 families", "Tickets, code hosting, CI, docs, chat, errors, quality, designs, deployment."),
+           ("Microsoft Teams, via Rusty Teams", "<code>lmstfy apply --tool teams</code>: your agent reads the chats and channels you allow, and your meeting transcripts. It uses <a href=\"https://github.com/danieldaeschle/rusty-teams\">Rusty Teams</a>, an open-source client whose MCP server the author of lmstfy contributes to. Not made by Microsoft.")],
+   usage="cd ~/projects/acme\nlmstfy detect     # what the repo uses, what is wired\nlmstfy recipe     # your agent writes the plan\nlmstfy apply      # step by step, asks first\nlmstfy apply --tool teams   # Microsoft Teams: chats, channels, transcripts"),
  "autodiscovery": dict(name="Autodiscovery", long="Autodiscovery, the projects on your machine found on their own", accent="#2EC4B6", icon=None, mono="A",
    page="/autodiscovery/", mod="fg-autodiscovery", repo=FG, src=FG + "/tree/main/mods/fg-autodiscovery", lang="Shell", cmd="fg-discover",
    short="Finds the projects on your machine and opens them as Herdr spaces.",
-   h1="Your projects, found on their own.",
+   h1="Find every project on your machine.",
+   title="Autodiscovery: find the code projects on your machine (CLI)",
    lead="fg-discover scans your home folder for git repositories and folders with transcripts or notes, and your agent groups them into projects. In Herdr, one click opens each one as a space.",
-   desc="Autodiscovery (fg-discover) finds the projects on your machine (git repos, transcripts, notes) and opens them as Herdr spaces. Local, MIT.",
-   points=[("Only paths leave", "Folder paths relative to your home go to the agent's provider. Never file content."),
+   desc="Autodiscovery (fg-discover) finds the projects on your machine (git repos, transcripts, notes) and opens them as Herdr spaces. macOS and Linux, MIT.",
+   points=[("Never file content", "Up to 150 folders go to the agent's provider: path, kind, days since the last change. <code>--raw</code> asks no agent and sends none of it."),
            ("Any agent, or none", "The agent chosen at install groups folders into projects; without one, a simple grouping by folder."),
            ("Works without Herdr", "<code>fg-discover</code> prints the projects as a table, or <code>--json</code> for a script.")],
    usage="fg-discover          # the projects found, as a table\nfg-discover --json   # for a script"),
  "burn": dict(name="Burn", long="Burn, the estimated footprint of your coding agents", accent="#FFA62B", icon="/assets/burn-192.png",
    page="/burn/", mod="fg-burn", repo=FG, src=FG + "/tree/main/mods/fg-burn", lang="JavaScript (Node.js)", cmd="fg-burn",
    short="Estimated energy, water and CO₂e of your agents.",
-   h1="See what your agents burn.",
-   lead="fg-burn reads the local usage logs of Claude Code, Codex, OpenCode, Copilot, Grok and agy and estimates the energy, water and CO₂e behind your tokens, over 24 hours or 7 days. Nothing leaves the machine.",
+   h1="Estimate the energy and CO₂e of your coding agents.",
+   title="Burn: energy, water and CO₂e of Claude Code, Codex, Copilot",
+   lead="fg-burn reads the local usage logs of Claude Code, Codex, OpenCode, Copilot, Grok and agy and estimates the energy, water and CO₂e behind your tokens, over 24 hours or 7 days. Your logs stay on your machine.",
    desc="Burn (fg-burn) estimates the energy, water and CO₂e of your coding agents (Claude Code, Codex, Copilot…) from local usage logs. Herdr tile or CLI. MIT.",
-   points=[("Nothing leaves the machine", "Reads local logs only; no token or credential is read."),
+   points=[("Your logs stay local", "It reads local logs only, never a token or a credential. It goes online once a day, for its latest version number."),
            ("Energy · water · CO₂e", "Three figures, a concrete equivalent (phone charges, km by car) and who burns what."),
            ("Six agents", "Claude Code, Codex, OpenCode, GitHub Copilot CLI, Grok CLI and agy, each read from its own local log.")],
-   usage="fg-burn           # today\nfg-burn --week    # 7 days\nfg-burn --json    # for a script"),
+   usage="fg-burn           # last 24 hours\nfg-burn --week    # 7 days\nfg-burn --json    # for a script"),
  "transcripts": dict(name="Transcripts", long="Transcripts, from the meeting to the minutes", accent="#A48BFF", icon=None, mono="T",
    page="/transcripts/", mod="fg-transcripts", repo=FG, src=FG + "/tree/main/mods/fg-transcripts", lang="JavaScript (Node.js)", cmd="fg-transcripts",
    short="Files Teams transcripts into your projects; your agent writes the minutes.",
-   h1="From the meeting to the minutes.",
-   lead="fg-transcripts files downloaded Teams transcripts (.vtt) into the right project as markdown that ctxq indexes, then your agent writes the minutes or the action list, without making anything up.",
+   h1="Turn Teams transcripts into meeting minutes.",
+   title="Transcripts: Teams .vtt to markdown and meeting minutes",
+   lead="fg-transcripts files downloaded Teams transcripts (.vtt) into the right project as markdown that ctxq indexes. Your agent then writes the minutes or the action list, from what the transcript says.",
    desc="Transcripts (fg-transcripts) files Teams .vtt transcripts into your projects as markdown; your coding agent writes the minutes and actions. MIT.",
    points=[("Filing stays local", "Filing a transcript sends nothing anywhere: one speaker turn per paragraph, in <code>transcripts/</code>."),
            ("Teams .vtt → markdown", "Indexed by ctxq: your agent can quote who said what."),
-           ("Minutes by your agent", "Minutes in <code>notes/&lt;name&gt;.md</code>, actions in <code>notes/&lt;name&gt;-actions.md</code>.")],
+           ("Minutes by your agent", "Minutes in <code>notes/&lt;name&gt;.md</code>, actions in <code>notes/&lt;name&gt;-actions.md</code>."),
+           ("No download needed?", "With Rusty Teams, your agent reads meeting transcripts directly: <code>lmstfy apply --tool teams</code>. <a href=\"/lmstfy/\">See lmstfy</a>.")],
    usage="fg-transcripts list                                   # .vtt waiting in ~/Downloads\nfg-transcripts import ~/Downloads/Weekly\\ sync.vtt ~/projects/acme\nfg-transcripts --help"),
  "brand": dict(name="SDLC Forge header", long="the SDLC Forge header tile for Herdr", accent="#F25C1F", icon="/assets/favicon.png",
    page="/brand/", mod="fg-brand", repo=FG, src=FG + "/tree/main/mods/fg-brand", lang="JavaScript", cmd=None,
    short="The layout's header: the SDLC Forge logo, light or dark.",
-   h1="Your layout, your colours.",
-   lead="The header tile of the SDLC Forge layout for Herdr: the logo in its light or dark version, following the theme. No command, nothing on the network.",
-   desc="The SDLC Forge header tile for Herdr: the logo in light or dark, with the fg-dark and fg-light themes (orange #F25C1F). No command, no network. MIT.",
+   h1="The SDLC Forge header for Herdr.",
+   lead="The header tile of the SDLC Forge layout for Herdr: the logo in its light or dark version, following the theme.",
+   desc="The SDLC Forge header tile for Herdr: the logo in light or dark, with the fg-dark and fg-light themes (orange #F25C1F). MIT.",
    points=[("Light and dark", "The logo follows the Herdr theme."),
            ("fg-dark · fg-light", "Two themes in SDLC Forge orange, #F25C1F, with the full layout."),
-           ("No command, no network", "A visual element of Herdr only.")],
+           ("Herdr only", "A visual element of Herdr only.")],
    usage=None),
 }
 MOD2TOOL = {d["mod"]: t for t, d in TOOLS.items() if d["mod"]}
@@ -473,8 +481,8 @@ for m, d in MODS.items():
 <h2>Source, releases, and the {html.escape(td["name"])} page.</h2><div class="sum"><a href="{td["page"]}">{html.escape(td["name"])} on sdlc-forge.com</a>
 <a href="{d["src"]}">source on GitHub</a><a href="https://github.com/kerbart/herdr-fg/releases">GitHub releases</a>
 <a href="/herdr/modules/">all tiles</a><a href="/">SDLC Forge home</a></div></div></section>"""
-    title = f"{d['name']} tile for Herdr · {d['h1'].rstrip('.')}"
-    desc = f"{tag.rstrip('.')}. The {m} tile for Herdr: with the SDLC Forge layout, alone, or without Herdr."
+    title = f"{d['name']} tile for Herdr: install and manual"
+    desc = f"{tag.rstrip('.')}. How to install the {m} tile in Herdr" + (", or use it without Herdr." if d["alone"] else ".")
     path = f"/herdr/modules/{m}/"
     graph = [ORG, {"@type": "WebPage", "@id": SITE + path, "url": SITE + path, "name": title, "description": desc,
                    "isPartOf": {"@id": f"{SITE}/#website"}, "about": {"@id": f"{SITE}{td['page']}#app"}},
@@ -492,15 +500,15 @@ for f in ("logo-dark.png", "logo-light.png"):
 cards = "".join(f'<a class="card" style="--c:{d["accent"]}" href="/herdr/modules/{m}/"><small>{m}</small><b>{html.escape(d["name"])}</b><p>{html.escape(d["h1"])}</p></a>' for m, d in MODS.items())
 rows = "".join(f'<tr><td><a href="{d["page"]}">{html.escape(d["name"])}</a></td><td><code>{html.escape(install(t))}</code></td></tr>'
                for t, d in TOOLS.items() if t != "herdr")
-idx = f"""<section class="band hero"><div class="inner"><p class="eyebrow">Herdr · SDLC Forge layout</p><h1>Six tiles. Your agent. Nothing imposed.</h1>
-<p class="lead">herdr-fg sets up Herdr for the coding agent you choose. Each tile installs with the full layout, alone in a Herdr layout of yours, or without Herdr next to Claude Code, OpenCode, Codex, agy or Gemini CLI.</p>
+idx = f"""<section class="band hero"><div class="inner"><p class="eyebrow">Herdr · SDLC Forge layout</p><h1>A Herdr workspace for your coding agent.</h1>
+<p class="lead">One command sets up Herdr for Claude Code, Codex, OpenCode, agy or Gemini CLI, with tiles that give the agent your project: its docs and code, its tools, its meetings. Every tool except the header also works without Herdr.</p>
 {cmdbox(install("herdr"))}
 <p class="alt">macOS and Linux, no sudo · <a href="https://github.com/kerbart/herdr-fg">source on GitHub</a> · <a href="/">SDLC Forge home</a></p>
 <div class="cards">{cards}</div></div></section>
 <section class="band dark" style="padding-top:6vh"><div class="inner"><p class="eyebrow">One tool at a time · version {html.escape(version)}</p><h2>Every tool also installs on its own.</h2>
 <p class="lead">Add <code>-s -- --herdr</code> for its tile. Running the command again updates; <code>sdlc-forge update</code> updates everything installed.</p>
 <table><tr><th>TOOL</th><th>INSTALL</th></tr>{rows}</table></div></section>"""
-ti = "herdr-fg: the Herdr layout for SDLC Forge, six tiles for your coding agent"
+ti = "herdr-fg: a Herdr workspace for Claude Code, Codex and OpenCode"
 de = TOOLS["herdr"]["desc"]
 graph = [ORG] + app_ld("herdr", f"{SITE}/herdr/modules/") + [crumbs(("SDLC Forge", "/"), ("Herdr tiles", "/herdr/modules/"))]
 open(os.path.join(OUT, "modules", "index.html"), "w").write(
@@ -541,7 +549,7 @@ for t, d in TOOLS.items():
     if d.get("home"): wl += f'<p class="alt" style="color:var(--ink-soft);grid-column:1/-1">Website: <a href="{d["home"]}" style="color:var(--ink)">ctxq.dev</a> · how it indexes, the MCP tools, configuration.</p>'
     more = f"""<section class="band light" style="padding-top:0"><div class="inner"><p class="eyebrow">Go further</p><h2>Manual, source, and the rest of the forge.</h2>
 <div class="ways">{wl}</div></div></section>"""
-    title = f"{d['name']}: {d['h1'][0].lower() + d['h1'][1:].rstrip('.')} · SDLC Forge" if t != "brand" else "SDLC Forge header tile for Herdr: light and dark logo and themes"
+    title = d["title"] if d.get("title") else "SDLC Forge header tile for Herdr: light and dark logo and themes"
     graph = [ORG] + app_ld(t, SITE + path) + [crumbs(("SDLC Forge", "/"), (d["name"], path))]
     os.makedirs(os.path.join(ROOT, t), exist_ok=True)
     open(os.path.join(ROOT, t, "index.html"), "w").write(

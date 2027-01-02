@@ -18,16 +18,16 @@ const PROJECT = 'd="$1"; while [ -n "$d" ] && [ "$d" != "/" ] && [ "$d" != "$HOM
 // Racine du dépôt : on remonte jusqu'à un .git, sans lancer git (sur un Mac sans outils de développement,
 // /usr/bin/git ouvre la fenêtre d'installation des Command Line Tools).
 const REPO = 'd=$(cd -P -- "$1" && pwd -P) || exit 1; while [ -n "$d" ] && [ "$d" != "/" ]; do [ -e "$d/.git" ] && { printf "%s\\n" "$d"; exit 0; }; d=$(dirname "$d"); done; exit 1';
-const PAUSE = '; r=$?; echo; [ $r -eq 0 ] && echo "Terminé. Entrée pour fermer cet onglet." || echo "Échec (code $r). Entrée pour fermer cet onglet."; read _';
+const PAUSE = '; r=$?; echo; [ $r -eq 0 ] && echo "Done. Press Enter to close this tab." || echo "Failed (code $r). Press Enter to close this tab."; read _';
 
-const num = (n) => String(n ?? 0).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-const stamp = (iso) => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(iso ?? ""); return m ? `${m[3]}/${m[2]} ${m[4]}:${m[5]}` : "jamais"; };
+const num = (n) => String(n ?? 0).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const stamp = (iso) => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(iso ?? ""); return m ? `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}` : "never"; };
 // « 2026-12-05T13:47:02 » (heure locale) -> « il y a 2 min »
 function ago(iso) {
   const at = Date.parse(iso ?? "");
   if (Number.isNaN(at)) return null;
   const s = Math.max(0, (Date.now() - at) / 1000);
-  return s < 90 ? "à l'instant" : s < 3600 ? `il y a ${Math.round(s / 60)} min` : s < 172800 ? `il y a ${Math.round(s / 3600)} h` : `il y a ${Math.round(s / 86400)} j`;
+  return s < 90 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 172800 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`;
 }
 const AUTO = 60000;   // délai minimal entre deux synchronisations automatiques
 const BLIND = 300000; // sans suivi du dossier (machine distante, arbre trop grand) : synchronisation régulière
@@ -72,7 +72,7 @@ export default class FgCtxq extends View {
 
   refresh(cx) {
     if (this.busy) return;
-    this.busy = "relevé";
+    this.busy = "checking";
     const { cwd, machine } = this.target();
     if (this.targetKey() !== this.key) this.failed = null;   // l'erreur concernait l'autre dossier
     const key = this.key = this.targetKey();
@@ -146,7 +146,7 @@ export default class FgCtxq extends View {
   sync(cx) {
     const s = this.s;
     if (this.busy || !s?.root || !this.current()) return;
-    this.busy = "synchronisation";
+    this.busy = "syncing";
     this.dirty = false;
     this.synced = Date.now();
     cx.notify();
@@ -154,7 +154,7 @@ export default class FgCtxq extends View {
       let note = null;   // dans this.failed : refresh() refait this.s, une note posée dessus serait perdue
       try {
         const r = await exec(s.bin, ["-p", s.root, "sync"], { on: s.machine ?? undefined, timeout: 600000 });
-        if (r.code !== 0) note = (r.stderr || r.stdout).trim().split("\n").pop().slice(0, 140) || `ctxq sync : code ${r.code}`;
+        if (r.code !== 0) note = (r.stderr || r.stdout).trim().split("\n").pop().slice(0, 140) || `ctxq sync: exit code ${r.code}`;
       } catch (e) { note = String(e?.message ?? e).slice(0, 140); }
       this.busy = null;
       this.failed = note;
@@ -175,7 +175,7 @@ export default class FgCtxq extends View {
       let note = null;
       try {
         const r = await exec(cmd, args, { cwd, on, timeout: 600000 });
-        if (r.code !== 0) note = (r.stderr || r.stdout).trim().split("\n").pop().slice(0, 140) || `${label} : code ${r.code}`;
+        if (r.code !== 0) note = (r.stderr || r.stdout).trim().split("\n").pop().slice(0, 140) || `${label}: exit code ${r.code}`;
       } catch (e) { note = String(e?.message ?? e).slice(0, 140); }
       this.busy = null;
       this.failed = note;
@@ -193,27 +193,27 @@ export default class FgCtxq extends View {
   body(t) {
     const s = this.s;
     const text = (c, v) => div().text_size(11.5).text_color(c).child(v);
-    if (!this.current()) return [text(t.dim, "Relevé en cours…")];
+    if (!this.current()) return [text(t.dim, "Checking…")];
     if (s.unreachable) return [text(t.ansi1, s.unreachable)];
     if (!s.installed) {
       return [
-        text(t.muted, "ctxq n'est pas installé. Il indexe le projet pour que les agents retrouvent le bon passage sans tout relire."),
-        h_flex().gap(8).child(this.button(t, "ctxq-install", "Installer ctxq", false, (_e, cx) => this.quiet(cx, "installation", "sh", ["-c", INSTALL]))),
+        text(t.muted, "ctxq is not installed. It indexes the project so that agents find the right passage without reading everything again."),
+        h_flex().gap(8).child(this.button(t, "ctxq-install", "Install ctxq", false, (_e, cx) => this.quiet(cx, "installing", "sh", ["-c", INSTALL]))),
         ...(this.failed ? [text(t.ansi1, this.failed)] : []),
       ];
     }
-    if (!s.root) return [text(t.muted, "Ouvre un terminal dans un projet ou un dépôt pour voir son index.")];
+    if (!s.root) return [text(t.muted, "Open a terminal in a project or a repository to see its index.")];
     const where = h_flex().gap(6).items_center()
       .child(div().text_size(13.5).font_family(HEAD).font_semibold().truncate().child(base(s.root)))
-      .child(div().flex_none().text_size(10).font_family(MONO).text_color(t.dim).child(s.project ? "projet" : s.repo ? "dépôt" : "hors git"));
-    if (s.isHome) return [where, text(t.muted, "C'est ton dossier personnel : ctxq refuse de l'indexer. Place-toi dans un projet ou un dépôt.")];
-    const setup = (_e, cx) => this.quiet(cx, "indexation", s.bin, ["setup"], s.root);
+      .child(div().flex_none().text_size(10).font_family(MONO).text_color(t.dim).child(s.project ? "project" : s.repo ? "repository" : "no git"));
+    if (s.isHome) return [where, text(t.muted, "This is your home folder: ctxq does not index it. Go to a project or a repository.")];
+    const setup = (_e, cx) => this.quiet(cx, "indexing", s.bin, ["setup"], s.root);
     if (!s.index) {
       return [
         where,
         h_flex().gap(8).items_center()
-          .child(div().flex_1().min_w(0).text_size(12).text_color(t.muted).child("Pas encore indexé."))
-          .child(this.button(t, "ctxq-setup", "Indexer", false, setup)),
+          .child(div().flex_1().min_w(0).text_size(12).text_color(t.muted).child("Not indexed yet."))
+          .child(this.button(t, "ctxq-setup", "Index", false, setup)),
         ...(this.failed || s.note ? [text(t.ansi1, this.failed || s.note)] : []),
       ];
     }
@@ -222,24 +222,24 @@ export default class FgCtxq extends View {
     const state = h_flex().gap(7).items_center()
       .child(div().size(7).rounded(4).flex_none().bg(this.dirty ? t.ansi3 : t.ansi2))
       .child(div().flex_1().min_w(0).text_size(12).text_color(t.muted).truncate()
-        .child(this.dirty ? (this.failed ? "Synchronisation échouée, nouvel essai prévu" : "Modifications en attente de synchronisation") : `À jour · ${ago(i.last_sync) ?? "date inconnue"}`))
+        .child(this.dirty ? (this.failed ? "Sync failed, will try again" : "Changes waiting to be synced") : `Up to date · ${ago(i.last_sync) ?? "unknown date"}`))
       .child(div().id("ctxq-more").flex_none().px(8).h(22).flex().items_center().rounded(6).text_size(12).text_color(t.muted)
-        .tooltip("Détails et actions").hover((st) => st.bg(t.surface))
+        .tooltip("Details and actions").hover((st) => st.bg(t.surface))
         .on_click((_e, cx) => { this.more = !this.more; cx.notify(); }).child("…"));
     const out = [where, state];
     if (i.upgrade?.neural) {
       out.push(v_flex().gap(6).px(10).py(8).rounded(6).bg(t.surface).border(1).border_color(t.border)
-        .child(text(t.muted, "Recherche par mots-clés seulement."))
-        .child(h_flex().child(this.button(t, "ctxq-neural", "Activer la recherche par le sens", false,
+        .child(text(t.muted, "Keyword search only."))
+        .child(h_flex().child(this.button(t, "ctxq-neural", "Turn on search by meaning", false,
           () => this.current() && run("tab.new", { name: "ctxq embed", folder: s.root, argv: ["sh", "-c", `"${s.bin}" setup --embed ollama` + PAUSE] })))));
-    } else if (i.upgrade) out.push(text(t.ansi3, "ctxq propose une mise à niveau de l'index : lance « ctxq status » pour le détail."));
+    } else if (i.upgrade) out.push(text(t.ansi3, "ctxq suggests an index upgrade: run `ctxq status` for details."));
     if (this.more) {
       out.push(div().text_size(10.5).font_family(MONO).text_color(t.dim)
-        .child([`${num(i.files)} fichiers`, `${num(i.chunks)} passages`, bad ? `${bad} écartés` : null].filter(Boolean).join(" · ")));
+        .child([`${num(i.files)} files`, `${num(i.chunks)} passages`, bad ? `${bad} left out` : null].filter(Boolean).join(" · ")));
       out.push(div().text_size(10.5).font_family(MONO).text_color(t.dim).truncate().child(`embedder ${i.embedder ?? "?"} · sync ${stamp(i.last_sync)}`));
       out.push(h_flex().gap(8)
-        .child(this.button(t, "ctxq-sync", "Synchroniser", false, (_e, cx) => this.sync(cx)))
-        .child(this.button(t, "ctxq-setup", "Rebrancher les agents", false, setup)));
+        .child(this.button(t, "ctxq-sync", "Sync", false, (_e, cx) => this.sync(cx)))
+        .child(this.button(t, "ctxq-setup", "Connect the agents again", false, setup)));
     }
     if (this.failed || s.note) out.push(text(t.ansi1, this.failed || s.note));
     return out;

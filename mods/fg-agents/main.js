@@ -62,7 +62,7 @@ export default class FgAgents extends View {
     return h_flex().id(`fg-agent-${a.key}`).h(28).px(8).gap(6).flex_none().items_center().rounded(7).bg(t.surface)
       .border(1).border_color(mine ? t.accent : t.border)
       .hover((s) => s.border_color(t.accent))
-      .tooltip(`${a.name}${mine ? " (ton agent)" : ""} · clic : ouvrir dans un onglet`)
+      .tooltip(`${a.name}${mine ? " (your agent)" : ""} · click: open in a tab`)
       .on_click((_e, cx) => { this.start(a); cx.notify(); })
       .child(icon)
       .child(div().text_size(11.5).font_medium().whitespace_nowrap().child(a.name));
@@ -74,17 +74,17 @@ export default class FgAgents extends View {
     const ready = (this.list ?? []).filter((a) => a.installed).sort((a, b) => rank(a) - rank(b));
     return v_flex().size_full().bg(t.chrome).text_color(t.foreground)
       .child(h_flex().id("fg-agents-head").h(34).px(14).gap(8).flex_none().items_center()
-        .tooltip("Clic : relever les agents installés")
+        .tooltip("Click: look for agents again")
         .on_click((_e, cx) => this.refresh(cx))
         .child(div().text_size(10.5).font_family(MONO).font_semibold().text_color(t.accent).child("AGENTS"))
-        .when(Boolean(this.list), (el) => el.child(div().text_size(10.5).font_family(MONO).text_color(t.dim).child(`${ready.length} sur ${this.on ?? "ce poste"}`)))
+        .when(Boolean(this.list), (el) => el.child(div().text_size(10.5).font_family(MONO).text_color(t.dim).child(`${ready.length} on ${this.on ?? "this machine"}`)))
         .child(div().flex_1())
         .when(this.busy, (el) => el.child(div().text_size(11).text_color(t.dim).frames(SPIN, 90)))
         .when(!this.busy, (el) => el.child(div().text_size(12).text_color(t.dim).child("↻"))))
       .when(Boolean(this.error), (el) => el.child(div().mx(14).mb(6).text_size(11).text_color(t.ansi1).child(this.error)))
-      .when(!this.list && !this.error, (el) => el.child(div().px(14).text_size(11.5).text_color(t.dim).child("Recherche des agents…")))
+      .when(!this.list && !this.error, (el) => el.child(div().px(14).text_size(11.5).text_color(t.dim).child("Looking for agents…")))
       .when(Boolean(this.list) && ready.length === 0, (el) => el.child(div().px(14).text_size(11.5).text_color(t.muted)
-        .child("Aucun agent trouvé. Relance l'installation (./install.sh --force), puis clique l'en-tête.")))
+        .child("No agent found. Run the install again with --force, then click the header.")))
       .child(h_flex().id("fg-agents-row").flex_1().min_h(0).px(14).pb(10).gap(6).flex_wrap().items_start().content_start().overflow_y_scrollbar()
         .children(ready.map((a) => this.tile(t, a))));
   }

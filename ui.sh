@@ -10,7 +10,7 @@ if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
 else R=""; G=""; D=""; B=""; N=""; EL=""; fi
 
 banner() {
-  printf '\n  %s▍%s %sHerdr%s %s· layout SDLC Forge%s\n' "$R" "$N" "$B" "$N" "$D" "$N"
+  printf '\n  %s▍%s %sHerdr%s %s· SDLC Forge layout%s\n' "$R" "$N" "$B" "$N" "$D" "$N"
   printf '  %s%s%s\n\n' "$D" "$*" "$N"
 }
 title() { printf '\n  %s%s%s\n' "$B" "$*" "$N"; }
@@ -23,7 +23,7 @@ log()   { printf '\n[%s] %s\n' "$(date '+%H:%M:%S')" "$*" >>"$LOG"; }
 # run "libellé" commande… : spinner pendant l'exécution, ✓ ou ✗ ensuite. Sortie → journal.
 run() {
   label=$1; shift; log "$label :: $*"
-  if [ -z "$EL" ]; then "$@" >>"$LOG" 2>&1 && { ok "$label"; return 0; }; warn "$label — échec (journal : $LOG)"; return 1; fi
+  if [ -z "$EL" ]; then "$@" >>"$LOG" 2>&1 && { ok "$label"; return 0; }; warn "$label failed (log: $LOG)"; return 1; fi
   "$@" >>"$LOG" 2>&1 &
   pid=$!; i=0; t0=$(date +%s)
   while kill -0 "$pid" 2>/dev/null; do
@@ -35,6 +35,6 @@ run() {
   if wait "$pid"; then ok "$label"; return 0; fi
   printf '%s  %s✗%s %s\n' "$EL" "$R" "$N" "$label"
   tail -n 5 "$LOG" | sed "s/^/    $D/; s/\$/$N/"
-  note "journal complet : $LOG"
+  note "full log: $LOG"
   return 1
 }

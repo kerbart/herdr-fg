@@ -183,7 +183,7 @@ async function agy() {
 const has = (c) => { try { execFileSync("sh", ["-c", `command -v ${c}`], { stdio: "ignore" }); return true; } catch { return false; } };
 
 const agents = (await Promise.all([claude(), codex(), Promise.resolve(opencode()), copilot(), Promise.resolve(grok()), agy()])).filter(Boolean);
-const notes = agyUnread && has("agy") ? ["agy : base SQLite illisible (Node ≥ 22.13 ou sqlite3 requis), non compté"] : [];
-if (unread) notes.push(`${unread} relevé(s) illisible(s), non compté(s)`);
-if (!agents.length && !existsSync(join(HOME, ".claude")) && !existsSync(join(HOME, ".codex"))) notes.push("aucun agent avec relevé local");
+const notes = agyUnread && has("agy") ? ["agy: SQLite database not readable (needs Node ≥ 22.13 or sqlite3), not counted"] : [];
+if (unread) notes.push(`${unread} unreadable log(s), not counted`);
+if (!agents.length && !existsSync(join(HOME, ".claude")) && !existsSync(join(HOME, ".codex"))) notes.push("no agent with local logs");
 process.stdout.write(JSON.stringify({ at: new Date().toISOString(), agents, notes }) + "\n");
