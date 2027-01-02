@@ -51,8 +51,8 @@ fg-discover · projects on this machine
   12 projects · most recent first
 
   NAME          FOLDER              WHY
-  Engie         ~/engie             client, ai-foundry repos grouped
-  Mediatransport ~/mediatransport   notes, bootstrap repo included
+  Acme          ~/acme              client, 3 repos grouped
+  Retail PIM    ~/retail-pim        notes, 1 repo included
   …
 ```
 
